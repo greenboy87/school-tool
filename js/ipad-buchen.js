@@ -40,14 +40,21 @@ const IpadBuchen = {
        Schulmanagers selbst – Speichern, Doppelstunden und Vertretungen regelt
        damit der Schulmanager wie bei Eingabe von Hand. Ein schon ausgefülltes
        Inhaltsfeld bleibt, wie es ist; eingetragene Abwesenheiten auch. */
-    if ((window.name || '').startsWith('stklassenbuch|')) {
+    /* stklassenwoche|{"w":"2026-11-30","s":[{d,p,q,t,n}]}: dasselbe für eine
+       ganze Woche – jede Stunde trägt ihren Tag selbst */
+    const kbArt = /^(stklassenbuch|stklassenwoche)\|/.exec(window.name || '');
+    if (kbArt) {
       let kb;
-      try { kb = JSON.parse(window.name.slice(14)); } catch (e) { kb = null; }
+      try { kb = JSON.parse(window.name.slice(kbArt[0].length)); } catch (e) { kb = null; }
       window.name = '';                       // derselbe Auftrag nicht zweimal
       if (!kb || !kb.s || !kb.s.length) { alert('Der Auftrag aus dem School-Tool ließ sich nicht lesen.'); return; }
-      const tagName = new Date(kb.d + 'T12:00').toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'numeric' });
+      const woche = kbArt[1] === 'stklassenwoche';
+      kb.s.forEach(x => { x.d = x.d || kb.d; });
+      const datum = (d, art) => new Date(d + 'T12:00').toLocaleDateString('de-DE', { weekday: art, day: 'numeric', month: 'numeric' });
+      const tagName = woche ? `Woche ab ${datum(kb.w || kb.s[0].d, 'short')}` : datum(kb.d, 'long');
       if (!confirm(`Klassenbuch ${tagName} – ${kb.s.length} Stunde${kb.s.length === 1 ? '' : 'n'}:\n\n` +
-        kb.s.map(x => `${x.n}: ${x.t || '(kein Inhalt)'}`).join('\n') +
+        kb.s.map((x, i) => (woche && (!i || kb.s[i - 1].d !== x.d) ? `${i ? '\n' : ''}${datum(x.d, 'long')}\n` : '') +
+          `${x.n}: ${x.t || '(kein Inhalt)'}`).join('\n') +
         '\n\nInhalte eintragen (schon ausgefüllte bleiben) und jeweils die Anwesenheit bestätigen?\n' +
         'Bereits eingetragene Abwesenheiten bleiben bestehen – wer fehlte, vorher von Hand eintragen.')) return;
       const warten = ms => new Promise(r => setTimeout(r, ms));
@@ -60,12 +67,13 @@ const IpadBuchen = {
       for (const x of kb.s) {
         // Die alte Seite markieren, um die neue zu erkennen – außer sie ist schon die richtige.
         // q: „lessonId=…“, bei Sonderstunden „substitutionId=…“ (ältere Aufträge nur p)
-        const ziel = '#/modules/classbook/enter/my/lesson/' + kb.d + '?' + (x.q || 'lessonId=' + x.p);
+        const ziel = '#/modules/classbook/enter/my/lesson/' + x.d + '?' + (x.q || 'lessonId=' + x.p);
         const alt = document.querySelector('textarea.topic-textarea');
         if (alt && location.hash !== ziel) alt.dataset.stalt = '1';
         location.hash = ziel;
         const feld = await suchen(() => { const f = document.querySelector('textarea.topic-textarea'); return f && !f.dataset.stalt ? f : null; });
-        if (!feld) { bericht.push(`✗ ${x.n}: Seite nicht geladen – bitte von Hand eintragen`); continue; }
+        const wer = (woche ? datum(x.d, 'short') + ' ' : '') + x.n;
+        if (!feld) { bericht.push(`✗ ${wer}: Seite nicht geladen – bitte von Hand eintragen`); continue; }
         await warten(800);
         const teile = [];
         if (feld.disabled) teile.push('Inhalt gesperrt');
@@ -86,7 +94,7 @@ const IpadBuchen = {
           await suchen(() => !knopf('Bestätigen'), 5);
           teile.push(knopf('Bestätigen') ? 'Anwesenheit NICHT bestätigt' : 'Anwesenheit bestätigt');
         } else teile.push('Anwesenheit noch nicht möglich (Stunde hat nicht begonnen?)');
-        bericht.push(`✓ ${x.n}: ${teile.join(', ')}`);
+        bericht.push(`✓ ${wer}: ${teile.join(', ')}`);
       }
       alert(`Klassenbuch ${tagName}:\n\n${bericht.join('\n')}`);
       return;

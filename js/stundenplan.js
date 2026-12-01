@@ -239,6 +239,8 @@ const Stundenplan = {
       if (kb) { this.klassenbuchOeffnen(kb); return; }
       const kbTag = e.target.closest('[data-kbtag]');
       if (kbTag) { this.klassenbuchTag(kbTag.dataset.kbtag); return; }
+      const kbWoche = e.target.closest('[data-kbwoche]');
+      if (kbWoche) { this.klassenbuchWoche(kbWoche.dataset.kbwoche); return; }
       const datei = e.target.closest('[data-oeffnen]');
       if (datei) { Lessons.oeffnen(datei.dataset.oeffnen); return; }
       const kopie = e.target.closest('[data-kopieren]');
@@ -764,15 +766,39 @@ const Stundenplan = {
       this.klassenText(v) === this.klassenText(t) && nr(v) === nr(t) - 1);
   },
 
+  /* Eine Stunde im Auftrag; tagesStunden: alle Stunden ihres Tags (für Doppelstunden) */
+  klassenbuchEintrag(t, tagesStunden) {
+    const folge = this.doppelFolge(t, tagesStunden);
+    return { d: this.tagSchluessel(t.beginn), p: t.platz, q: this.klassenbuchFrage(t), t: folge ? '' : this.klassenbuchText(t).text,
+      n: `${this.STUNDEN[this.uhr(t.beginn)] || this.uhr(t.beginn)} ${t.fach} ${this.klassenText(t)}${folge ? ' (Doppelstunde, Inhalt in der Stunde davor)' : ''}`.trim() };
+  },
+
   klassenbuchTag(tag) {
     const stunden = this.klassenbuchStunden(tag).sort((a, b) => a.beginn - b.beginn);
     if (!stunden.length) return;
-    const auftrag = { d: tag, s: stunden.map(t => {
-      const folge = this.doppelFolge(t, stunden);
-      return { p: t.platz, q: this.klassenbuchFrage(t), t: folge ? '' : this.klassenbuchText(t).text,
-        n: `${this.STUNDEN[this.uhr(t.beginn)] || this.uhr(t.beginn)} ${t.fach} ${this.klassenText(t)}${folge ? ' (Doppelstunde, Inhalt in der Stunde davor)' : ''}`.trim() };
-    }) };
+    const auftrag = { d: tag, s: stunden.map(t => this.klassenbuchEintrag(t, stunden)) };
     window.open(this.klassenbuchAdresse(stunden[0]), 'stklassenbuch|' + JSON.stringify(auftrag));
+  },
+
+  /* Die ganze Woche (Mo–Fr, bis heute) auf einmal: Auftrag „stklassenwoche|{w, s:[{d,p,q,t,n}]}“.
+     Eigener Name, damit ein Lesezeichen von vor v470 ihn nicht als Tagesauftrag
+     liest und alles unter einem Tag einträgt. Schon Eingetragenes überspringt
+     das Lesezeichen (Inhalt steht, Anwesenheit bestätigt). */
+  klassenbuchWocheStunden(montag) {
+    const mo = new Date(montag + 'T12:00');
+    return [0, 1, 2, 3, 4].flatMap(i => {
+      const d = new Date(mo);
+      d.setDate(d.getDate() + i);
+      return this.klassenbuchStunden(this.tagSchluessel(d)).sort((a, b) => a.beginn - b.beginn);
+    });
+  },
+
+  klassenbuchWoche(montag) {
+    const stunden = this.klassenbuchWocheStunden(montag);
+    if (!stunden.length) return;
+    const tagVon = t => this.tagSchluessel(t.beginn);
+    const auftrag = { w: montag, s: stunden.map(t => this.klassenbuchEintrag(t, stunden.filter(x => tagVon(x) === tagVon(t)))) };
+    window.open(this.klassenbuchAdresse(stunden[0]), 'stklassenwoche|' + JSON.stringify(auftrag));
   },
 
   /* Erst kopieren (solange dieses Fenster den Fokus hat), dann öffnen – ein
@@ -2944,6 +2970,7 @@ const Stundenplan = {
       <strong>${titel}</strong> <span class="hint">${mo.getDate()}.${mo.getMonth() + 1}. – ${fr.getDate()}.${fr.getMonth() + 1}.</span>
       <button type="button" class="small" data-woche="1" ${vor ? '' : 'disabled'} aria-label="Woche vor">›</button>
       <button type="button" class="small" data-tag="" title="Heute als Tagesansicht (Taste H)">Heute</button>
+      ${this.klassenbuchWocheStunden(this.tagSchluessel(mo)).length ? `<button type="button" class="small" data-kbwoche="${this.tagSchluessel(mo)}" title="Alle Stunden dieser Woche bis heute ins Klassenbuch: Thema (sonst Notiz) eintragen und Anwesenheit bestätigen – schon Eingetragenes bleibt, wie es ist. Im Schulmanager-Tab dann das Lesezeichen anklicken (ab v470 neu in die Leiste ziehen).">${Icons.raw('book')}Woche eintragen</button>` : ''}
       ${vorschauTage.length ? `<span class="plan-vorschau-hinweis" title="Noch nicht im Schulmanager-Abo – aus der Regelwoche. Entfall und Vertretung kommen, sobald das Abo die Woche enthält.">Vorschau</span>
       <button type="button" class="small" data-frei="${vorschauTage.join(',')}" title="Ferien oder Feiertage: an diesen Tagen keine Stunden vorsehen">${alleFrei ? 'Doch Unterricht' : 'Woche frei'}</button>` : ''}
     </div>`;
