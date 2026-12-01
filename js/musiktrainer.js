@@ -62,6 +62,7 @@ const MT_SPIELE = (() => {
     // Yellow Submarine (Noten nur für angemeldete Kinder) und Leise rieselt der Schnee (Weihnachten): Stufe 0 = Melodie
     { id: 'klavier-yellow-submarine', bereich: 'Piano', titel: 'Yellow Submarine', stufen: ['Melodie'] },
     { id: 'klavier-leise-rieselt', bereich: 'Piano', titel: 'Leise rieselt der Schnee', stufen: ['Melodie'] },
+    { id: 'klavier-last-christmas', bereich: 'Piano', titel: 'Last Christmas', stufen: ['Melodie'] },
     // Drumgrooves (music-trainer js/drumgrooves.js, Stunde „Der Drumgroove“): Groove-Trainer
     // „Sterne sammeln“ je Groove (Stufe 0–4 = Groove 1–5 = Note 5–1) und Hör-Quiz; alles im Bereich „Drums“
     { id: 'drumgrooves', bereich: 'Drums', titel: 'Drumgrooves · Sterne sammeln', stufen: [1, 2, 3, 4, 5].map(g => `Groove ${g} · Note ${6 - g}`) },
