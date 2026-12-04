@@ -256,7 +256,13 @@ Object.assign(Musiktrainer, {
     if (!this.spalteAn(cls, p)) { this.spalteStopp(); return null; }
     this.spalteStart();
     if (!this.ergebnis || this.ergebnis.klasseId !== cls.musiktrainer.id) {
-      this.spalteLaden(cls);
+      // Nicht gleich wieder laden, wenn es für diese Klasse eben schiefging: spalteLaden
+      // zeichnet danach die Liste neu, und das landet wieder hier. Ohne Anmeldung
+      // scheitert es sofort (ohne Netz) – das war eine Endlosschleife, die den Browser
+      // einfror (v471). Neu versuchen: Knopf „aktualisieren“, Anmelden oder der 30-s-Takt.
+      const gescheitert = this.spalteFehlerKlasse === cls.musiktrainer.id &&
+        (this.spalteStatus === 'fehler' || (this.spalteStatus === 'login' && !this.token()));
+      if (!gescheitert) this.spalteLaden(cls);
       return null;
     }
     const { zeilen } = this.zeilenMit(cls, p.mtAuswahl);
@@ -281,6 +287,7 @@ Object.assign(Musiktrainer, {
       this.spalteZeit = new Date();
     } catch (err) {
       this.spalteStatus = err.status === 401 ? 'login' : 'fehler';
+      this.spalteFehlerKlasse = cls.musiktrainer.id;
     }
     if (Classes.currentClass() !== cls) return;
     if (hatteDaten && this.spalteStatus === null) this.spalteZellenErneuern();
