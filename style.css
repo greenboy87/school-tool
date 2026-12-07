@@ -2821,10 +2821,10 @@ button.plan-thema-wort.folge { color: var(--muted); font-style: normal; font-wei
 /* Notentabellen: je Spiel und Stufe ein Notenkreis. Ampelfarben wie im music-trainer
    („Meine Note“): 1–2 grün, 3 gelb, 4 orange, 5–6 rot, hell mit dunkler Schrift –
    gut lesbar im hellen und im dunklen Design; gestrichelt = noch offen */
-.mt-notentabelle th, .mt-notentabelle td { padding: .3rem .25rem; }
+.mt-notentabelle th, .mt-notentabelle td { padding: .25rem .12rem; }
 .mt-notentabelle th:first-child, .mt-notentabelle td:first-child { padding-right: .9rem; }
 .mt-notentabelle th[rowspan] { vertical-align: bottom; }
-.mt-spielkopf { padding: .3rem .5rem !important; border-bottom: 2px solid var(--border) !important; white-space: normal !important; min-width: 4.5rem; }
+.mt-spielkopf { padding: .25rem .3rem !important; border-bottom: 2px solid var(--border) !important; white-space: normal !important; min-width: 3.4rem; font-size: .72rem; line-height: 1.15; }
 .mt-stufenkopf { color: var(--muted); font-weight: 600; cursor: help; }
 .mt-gesamtkopf { font-size: .9rem !important; }
 .mt-kreis { display: inline-flex; align-items: center; justify-content: center; width: 1.9rem; height: 1.9rem; border-radius: 50%;
@@ -2832,6 +2832,8 @@ button.plan-thema-wort.folge { color: var(--muted); font-style: normal; font-wei
 .mt-kreis.klein { width: 1.5rem; height: 1.5rem; font-size: .8rem; }
 .mt-kreis.gross { width: 2.8rem; height: 2.8rem; font-size: 1.4rem; }
 .mt-kreis.offen { border: 1.5px dashed var(--muted); color: var(--muted); font-size: .56rem; font-weight: 700; }
+.mt-notentabelle td .mt-kreis:not(.gross) { width: 1.65rem; height: 1.65rem; }
+.mt-notentabelle td .mt-kreis.offen { font-size: .5rem; }
 .mt-kreis.dezimal { font-size: .74rem; letter-spacing: -.02em; }
 .mt-gesamtnote { display: inline-block; min-width: 2.9rem; padding: .2rem .45rem; border-radius: 8px; text-align: center;
   font-size: 1.1rem; font-weight: 800; }

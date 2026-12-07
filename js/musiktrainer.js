@@ -536,6 +536,7 @@ const Musiktrainer = {
   LP_ETAPPE: 6,
   lpAnsicht: localStorage.getItem('schooltool-mt-lernpfad') === 'an',
   katZu: localStorage.getItem('schooltool-mt-auswahl-zu') === 'ja',
+  leereZeigen: localStorage.getItem('schooltool-mt-leere-spalten') === 'an',
   katOffen: new Set((() => { try { return JSON.parse(localStorage.getItem('schooltool-mt-kat-offen')) || []; } catch { return []; } })()),
 
   lernpfad(bereich) {
@@ -743,6 +744,12 @@ const Musiktrainer = {
       this.lpSetzen(k, bereich, teile, !teile.every(t => this.lpAn(k, t)));
       Classes.persist();
       return this.katNeu(b);
+    }
+    if (aktion === 'leere-spalten') {
+      this.leereZeigen = !this.leereZeigen;
+      localStorage.setItem('schooltool-mt-leere-spalten', this.leereZeigen ? 'an' : 'aus');
+      const ziel = document.getElementById('mt-auswertung');
+      return ziel && this.ergebnis ? this.tabelle(cls, ziel) : this.laden();
     }
     if (aktion === 'kat-auf') {
       const bb = b.dataset.b;
@@ -1362,7 +1369,13 @@ const Musiktrainer = {
     const sortKopf = (a, text, titel = '') => `<th rowspan="2" data-sort="${a}" class="mt-sortierbar${art === a ? ' aktiv' : ''}"
       title="${this.esc(titel ? `${titel} – klicken zum Sortieren` : 'Klicken zum Sortieren')}">${text}${pfeil(a)}</th>`;
     const offen = zeilen.filter(z => z.gespielt < auswahl.length).length;
-    const { oben, unten } = this.kopf(auswahl);
+    // Spalten, in denen noch niemand etwas hat (alles „offen“), standardmäßig ausblenden – mit Knopf zum
+    // Einblenden. Sie zählen für die Note trotzdem mit (Tom, 7.12.2026).
+    const voll = auswahl.map((a, i) => zeilen.some(z => z.bestwerte[i]?.sterne) || fremd.some(k => werte[k.id]?.[a.schluessel]?.sterne));
+    const leer = voll.filter(v => !v).length;
+    const zeigen = i => this.leereZeigen || voll[i];
+    const sicht = auswahl.filter((_, i) => zeigen(i));
+    const { oben, unten } = this.kopf(sicht);
     const uebungZellen = (k, u) => `<td>${u?.runden || 0}</td><td>${u?.tage.size || 0}</td><td class="hint">${this.zeit(u?.sekunden)}</td>
       <td class="hint" title="${u?.zuhauseRunden || 0} Runden außerhalb der Schulzeit">${this.zeit(u?.zuhause)}</td>
       <td class="hint">${this.zuletzt(k.zuletzt)}</td>`;
@@ -1374,7 +1387,9 @@ const Musiktrainer = {
       ${this.meineNoteHinweis(cls)}
       <p class="hint">${this.score ? 'Score' : 'Note'} je Aufgabe ${tage ? `aus den letzten ${tage} Tagen` : 'insgesamt'}.
         ${mt.fehltAls6 ? 'Nicht Gespieltes zählt als 6.' : 'Nicht Gespieltes zählt nicht mit.'}
-        ${offen ? `<strong>${offen}</strong> ${offen === 1 ? 'Kind hat' : 'Kinder haben'} noch offene Aufgaben (gelb).` : ''}</p>
+        ${offen ? `<strong>${offen}</strong> ${offen === 1 ? 'Kind hat' : 'Kinder haben'} noch offene Aufgaben (gelb).` : ''}
+        ${leer ? `<button type="button" class="small" data-mt="leere-spalten" aria-pressed="${!!this.leereZeigen}"
+          title="Spalten, in denen noch kein Kind ein Ergebnis hat">${this.leereZeigen ? `${leer} leere ${leer === 1 ? 'Spalte' : 'Spalten'} ausblenden` : `${leer} leere ${leer === 1 ? 'Spalte' : 'Spalten'} einblenden`}</button>` : ''}</p>
       <div class="mt-tabelle-rahmen">
       <table class="mt-tabelle mt-notentabelle">
         <thead>
@@ -1387,13 +1402,13 @@ const Musiktrainer = {
         <tbody>
           ${reihen.map(z => `<tr class="mt-kindzeile${z.gespielt < auswahl.length ? ' mt-ohne' : ''}" data-kind="${this.esc(z.s.id)}" title="Klicken für die Statistik">
             <td class="mt-name-zelle">${this.gesichtHtml(z.s)}<span>${this.esc(z.name)}</span></td>
-            ${z.bestwerte.map((v, i) => `<td>${this.zelle(v, auswahl[i].spiel, auswahl[i].stufe)}</td>`).join('')}
+            ${z.bestwerte.map((v, i) => (zeigen(i) ? `<td>${this.zelle(v, auswahl[i].spiel, auswahl[i].stufe)}</td>` : '')).join('')}
             <td>${z.gesamt.html}</td>${uebungZellen(z.k, z.u)}
           </tr>`).join('')}
           ${fremd.map(k => `<tr class="mt-fremd">
             <td><span class="hint">${this.esc(k.benutzername)} – nicht mehr in der Klasse</span>
               <button class="small danger" data-mt="kind-loeschen" data-id="${k.id}" data-name="${this.esc(k.benutzername)}" title="Vom Server löschen">${Icons.raw('trash')}</button></td>
-            ${auswahl.map(a => `<td>${this.zelle(werte[k.id]?.[a.schluessel], a.spiel, a.stufe, 'punkt')}</td>`).join('')}
+            ${auswahl.map((a, i) => (zeigen(i) ? `<td>${this.zelle(werte[k.id]?.[a.schluessel], a.spiel, a.stufe, 'punkt')}</td>` : '')).join('')}
             <td></td>${uebungZellen(k, uebung[k.id])}
           </tr>`).join('')}
         </tbody>
