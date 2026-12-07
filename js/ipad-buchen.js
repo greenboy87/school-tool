@@ -35,6 +35,35 @@ const IpadBuchen = {
       return;
     }
 
+    // Jede Anfrage braucht die Fassung der Schulmanager-Seite. Sie steht in einer
+    // der geladenen Dateien; welche Kennung stimmt, zeigt eine harmlose Probeanfrage.
+    const anfrage = async (version, requests) => {
+      const r = await fetch('/api/calls', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('jwt') },
+        body: JSON.stringify({ bundleVersion: version, requests }),
+      });
+      const neu = r.headers.get('x-new-bearer-token');
+      if (neu) localStorage.setItem('jwt', neu);
+      return r.ok ? (await r.json()).results[0] : null;
+    };
+    const fassung = async () => {
+      const t0 = tagText(new Date());
+      const probe = [{ moduleName: 'resources', endpointName: 'load-resource-reservations',
+        parameters: { resourceIds: ALLE, startDate: t0, endDate: t0 } }];
+      let version = sessionStorage.getItem('stbuchen-version');
+      if (version && await anfrage(version, probe)) return version;
+      const dateien = [...new Set(performance.getEntriesByType('resource').map(e => e.name)
+        .filter(n => n.startsWith(location.origin + '/static/') && n.endsWith('.js')))];
+      for (const d of dateien) {
+        const text = await fetch(d).then(r => r.text()).catch(() => '');
+        for (const [, kandidat] of text.matchAll(/="([0-9a-f]{10})"/g)) {
+          if (await anfrage(kandidat, probe)) { sessionStorage.setItem('stbuchen-version', kandidat); return kandidat; }
+        }
+      }
+      return null;
+    };
+
     /* Klassenbuch eines Tags: jede Stunde aufrufen, „Unterrichtsinhalte“
        eintragen und die Anwesenheit bestätigen. Bedient wird die Seite des
        Schulmanagers selbst – Speichern, Doppelstunden und Vertretungen regelt
@@ -50,6 +79,28 @@ const IpadBuchen = {
       if (!kb || !kb.s || !kb.s.length) { alert('Der Auftrag aus dem School-Tool ließ sich nicht lesen.'); return; }
       const woche = kbArt[1] === 'stklassenwoche';
       kb.s.forEach(x => { x.d = x.d || kb.d; });
+      /* Ältere Stunden kommen ohne ID (das Abo reicht nur rund zwei Wochen
+         zurück), dafür mit Tag und Stunde (h): die ID beim Schulmanager nachschlagen */
+      const ohneId = kb.s.filter(x => !x.q && !x.p);
+      if (ohneId.length) {
+        const version = await fassung();
+        let lehrer = null;
+        try {
+          const r = await fetch('/api/login-status', { method: 'POST', body: '{}',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('jwt') } });
+          lehrer = (await r.json()).user.associatedTeachers[0].id;
+        } catch (e) { lehrer = null; }
+        const tage = ohneId.map(x => x.d).sort();
+        const r = version && lehrer ? await anfrage(version, [{ moduleName: 'classbook', endpointName: 'get-actual-lessons',
+          parameters: { teacher: { id: lehrer }, start: tage[0], end: tage[tage.length - 1] } }]) : null;
+        for (const st of (r && Array.isArray(r.data) && r.data) || []) {
+          const a = st.actualLesson;
+          if (!a || st.isCancelled) continue;
+          const q = a.lessonId ? 'lessonId=' + a.lessonId : a.substitutionId ? 'substitutionId=' + a.substitutionId : '';
+          const x = ohneId.find(y => !y.q && y.d === st.date && String(y.h) === String(st.classHour && st.classHour.number));
+          if (q && x) x.q = q;
+        }
+      }
       const datum = (d, art) => new Date(d + 'T12:00').toLocaleDateString('de-DE', { weekday: art, day: 'numeric', month: 'numeric' });
       const tagName = woche ? `Woche ab ${datum(kb.w || kb.s[0].d, 'short')}` : datum(kb.d, 'long');
       if (!confirm(`Klassenbuch ${tagName} – ${kb.s.length} Stunde${kb.s.length === 1 ? '' : 'n'}:\n\n` +
@@ -74,12 +125,13 @@ const IpadBuchen = {
           location.hash = ziel;
           return suchen(() => { const f = document.querySelector('textarea.topic-textarea'); return f && !f.dataset.stalt ? f : null; });
         };
+        const wer = (woche ? datum(x.d, 'short') + ' ' : '') + x.n;
+        if (!x.q && !x.p) { bericht.push(`✗ ${wer}: im Schulmanager nicht gefunden – bitte von Hand eintragen`); continue; }
         const q1 = x.q || 'lessonId=' + x.p;
         let feld = await oeffnen(q1);
         // Lädt die Seite nicht, ist es vielleicht die andere Art: geänderte und
         // Sonderstunden führt der Schulmanager als Vertretung (substitutionId)
         if (!feld) feld = await oeffnen(/^lessonId=/.test(q1) ? q1.replace('lessonId=', 'substitutionId=') : q1.replace('substitutionId=', 'lessonId='));
-        const wer = (woche ? datum(x.d, 'short') + ' ' : '') + x.n;
         if (!feld) { bericht.push(`✗ ${wer}: Seite nicht geladen – bitte von Hand eintragen`); continue; }
         await warten(800);
         const teile = [];
@@ -107,36 +159,11 @@ const IpadBuchen = {
       return;
     }
 
-    // Jede Anfrage braucht die Fassung der Schulmanager-Seite. Sie steht in einer
-    // der geladenen Dateien; welche Kennung stimmt, zeigt eine harmlose Probeanfrage.
-    const anfrage = async (version, requests) => {
-      const r = await fetch('/api/calls', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('jwt') },
-        body: JSON.stringify({ bundleVersion: version, requests }),
-      });
-      const neu = r.headers.get('x-new-bearer-token');
-      if (neu) localStorage.setItem('jwt', neu);
-      return r.ok ? (await r.json()).results[0] : null;
-    };
     const heute = tagText(new Date());
     const belegung = (von, bis) => [{ moduleName: 'resources', endpointName: 'load-resource-reservations',
       parameters: { resourceIds: ALLE, startDate: von, endDate: bis } }];
-    let version = sessionStorage.getItem('stbuchen-version');
-    if (!version || !(await anfrage(version, belegung(heute, heute)))) {
-      version = null;
-      const dateien = [...new Set(performance.getEntriesByType('resource').map(e => e.name)
-        .filter(n => n.startsWith(location.origin + '/static/') && n.endsWith('.js')))];
-      for (const d of dateien) {
-        const text = await fetch(d).then(r => r.text()).catch(() => '');
-        for (const [, kandidat] of text.matchAll(/="([0-9a-f]{10})"/g)) {
-          if (await anfrage(kandidat, belegung(heute, heute))) { version = kandidat; break; }
-        }
-        if (version) break;
-      }
-      if (!version) { alert('Die Fassung der Schulmanager-Seite ließ sich nicht ermitteln. Bitte die Seite neu laden und es noch einmal versuchen.'); return; }
-      sessionStorage.setItem('stbuchen-version', version);
-    }
+    const version = await fassung();
+    if (!version) { alert('Die Fassung der Schulmanager-Seite ließ sich nicht ermitteln. Bitte die Seite neu laden und es noch einmal versuchen.'); return; }
 
     /* Eigene Buchungen der letzten zwei und der nächsten zwölf Wochen holen und
        ins School-Tool bringen. „Eigene“: selbst angelegt – oder für dieselbe

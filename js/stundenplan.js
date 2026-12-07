@@ -718,8 +718,15 @@ const Stundenplan = {
     return this.KLASSENBUCH + this.tagSchluessel(t.beginn) + '?' + this.klassenbuchFrage(t);
   },
 
+  /* Wo der Schulmanager-Tab für einen Auftrag aufgeht: die erste Stunde, ohne
+     ID die Wochenübersicht ihres Tags */
+  klassenbuchStart(t) {
+    return t.platz ? this.klassenbuchAdresse(t)
+      : this.KLASSENBUCH.replace(/lesson\/$/, 'overview?start=') + this.tagSchluessel(t.beginn);
+  },
+
   klassenbuchFrage(t) {
-    return (t.sonder || t.art === 'changedLesson' ? 'substitutionId=' : 'lessonId=') + t.platz;
+    return (t.sonder || t.art === 'changedLesson' || t.art === 'specialLesson' ? 'substitutionId=' : 'lessonId=') + t.platz;
   },
 
   /* Was ins Feld „Unterrichtsinhalte“ kommt: nur das Thema samt Zusatz, nie
@@ -754,7 +761,9 @@ const Stundenplan = {
      die Anwesenheit lässt der Schulmanager erst ab Stundenbeginn bestätigen */
   klassenbuchStunden(tag) {
     if (tag > this.tagSchluessel(new Date())) return [];
-    return this.alleTermine().filter(t => t.platz && !t.entfaellt && !t.aufsicht && !t.verschwunden && !t.vorschau &&
+    // Ältere Stunden aus dem Stundenbuch ohne ID: die schlägt das Lesezeichen
+    // im Schulmanager nach (Tag + Stunde, Feld h)
+    return this.alleTermine().filter(t => (t.platz || (t.ausBuch && t.fach)) && !t.entfaellt && !t.aufsicht && !t.verschwunden && !t.vorschau &&
       this.tagSchluessel(t.beginn) === tag);
   },
 
@@ -772,7 +781,8 @@ const Stundenplan = {
   /* Eine Stunde im Auftrag; tagesStunden: alle Stunden ihres Tags (für Doppelstunden) */
   klassenbuchEintrag(t, tagesStunden) {
     const folge = this.doppelFolge(t, tagesStunden);
-    return { d: this.tagSchluessel(t.beginn), p: t.platz, q: this.klassenbuchFrage(t), t: folge ? '' : this.klassenbuchText(t).text,
+    return { d: this.tagSchluessel(t.beginn), p: t.platz, q: t.platz ? this.klassenbuchFrage(t) : '',
+      h: parseInt(this.STUNDEN[this.uhr(t.beginn)], 10) || 0, t: folge ? '' : this.klassenbuchText(t).text,
       n: `${this.STUNDEN[this.uhr(t.beginn)] || this.uhr(t.beginn)} ${t.fach} ${this.klassenText(t)}${folge ? ' (Doppelstunde, Inhalt in der Stunde davor)' : ''}`.trim() };
   },
 
@@ -780,7 +790,7 @@ const Stundenplan = {
     const stunden = this.klassenbuchStunden(tag).sort((a, b) => a.beginn - b.beginn);
     if (!stunden.length) return;
     const auftrag = { d: tag, s: stunden.map(t => this.klassenbuchEintrag(t, stunden)) };
-    window.open(this.klassenbuchAdresse(stunden[0]), 'stklassenbuch|' + JSON.stringify(auftrag));
+    window.open(this.klassenbuchStart(stunden[0]), 'stklassenbuch|' + JSON.stringify(auftrag));
   },
 
   /* Die ganze Woche (Mo–Fr, bis heute) auf einmal: Auftrag „stklassenwoche|{w, s:[{d,p,q,t,n}]}“.
@@ -801,7 +811,7 @@ const Stundenplan = {
     if (!stunden.length) return;
     const tagVon = t => this.tagSchluessel(t.beginn);
     const auftrag = { w: montag, s: stunden.map(t => this.klassenbuchEintrag(t, stunden.filter(x => tagVon(x) === tagVon(t)))) };
-    window.open(this.klassenbuchAdresse(stunden[0]), 'stklassenwoche|' + JSON.stringify(auftrag));
+    window.open(this.klassenbuchStart(stunden[0]), 'stklassenwoche|' + JSON.stringify(auftrag));
   },
 
   /* Erst kopieren (solange dieses Fenster den Fokus hat), dann öffnen – ein
@@ -1520,7 +1530,10 @@ const Stundenplan = {
       const buch = cls.stundenbuch || (cls.stundenbuch = {});
       const key = this.buchSchluessel(t);
       const rec = buch[key] || (buch[key] = {});
-      const soll = { e: this.uhr(t.ende), f: t.fach, k: this.klassenText(t), r: t.raum, x: t.entfaellt ? 1 : 0, so: t.sonder ? 1 : 0 };
+      // p/ch: Stunden-ID und „geändert“ fürs Klassenbuch – das Abo reicht nur
+      // rund zwei Wochen zurück, danach kennt sie nur noch das Stundenbuch (seit v475)
+      const soll = { e: this.uhr(t.ende), f: t.fach, k: this.klassenText(t), r: t.raum, x: t.entfaellt ? 1 : 0, so: t.sonder ? 1 : 0,
+        p: t.platz || rec.p, ch: t.art === 'changedLesson' ? 1 : (t.platz ? 0 : rec.ch) };
       for (const [feld, wert] of Object.entries(soll)) {
         if (wert && rec[feld] !== wert) { rec[feld] = wert; geaendert = true; }
         if (!wert && rec[feld] !== undefined) { delete rec[feld]; geaendert = true; }
@@ -1994,7 +2007,8 @@ const Stundenplan = {
         liste.push({
           beginn: new Date(tag + 'T' + zeit), ende: new Date(tag + 'T' + rec.e),
           fach: rec.f || '', klassen: rec.k ? rec.k.split(' · ') : [], raum: rec.r || '',
-          entfaellt: !!rec.x, aufsicht: false, sonder: false, platz: '', klasseId: cls.ohne ? undefined : cls.id,
+          entfaellt: !!rec.x, aufsicht: false, sonder: false, platz: rec.p || '', klasseId: cls.ohne ? undefined : cls.id,
+          art: rec.ch ? 'changedLesson' : rec.so ? 'specialLesson' : 'regularLesson', ausBuch: true,
           ausBuchOhne: !!cls.ohne,
         });
       }
