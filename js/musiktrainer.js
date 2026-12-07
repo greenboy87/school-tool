@@ -480,7 +480,10 @@ const Musiktrainer = {
         <div class="mt-kat-knoepfe">
           <button type="button" class="small" data-mt="kat-alles" data-icon="list" title="Alle Bereiche, Spiele und Stufen – zeigt, wer schon wo war">Alle Spiele zeigen</button>
           ${vorher ? `<button type="button" class="small" data-mt="kat-zurueck" title="Die Auswahl von vor „Alle Spiele zeigen“ wiederherstellen">Vorige Auswahl</button>` : ''}
+          <button type="button" class="small mt-lp-schalter" data-mt="lp-ansicht" aria-pressed="${this.lpAnsicht}"
+            title="Auswahl nach Etappen wie im Lernpfad der Kinder – oder einzeln nach Bereich, Spiel und Stufe">${this.lpAnsicht ? 'Einzeln wählen' : 'Nach Lernpfad wählen'}</button>
         </div>
+        ${this.lpAnsicht ? this.lernpfadHtml(k) : `
         <div class="mt-kat-zeile">${titel('Bereich')}
           <span class="mt-kat-chips">${bereiche.map(b => chip('bereich', b, k.bereiche.includes(b), this.esc(b))).join('')}</span></div>
         ${spiele.length ? `
@@ -505,8 +508,117 @@ const Musiktrainer = {
         <div class="mt-kat-zeile">
           ${titel(g === 'Stufe' ? 'Stufen' : g)}
           <span class="mt-kat-chips">${liste.map(s => chip('stufe', s.i, this.stufenVon(k, b, sp).includes(s.i), this.esc(s.kurz), `${sp.titel}: ${s.titel}`, b, sp.id)).join('')}</span></div>`).join('')).join('');
-        }).join('')}
+        }).join('')}`}
       </div>`;
+  },
+
+  /* ---------- Auswahl nach Lernpfad ----------
+     Die Levels je Kategorie in der Reihenfolge, in der die Kinder sie im Lernpfad spielen
+     (music-trainer js/lernpfad.js, schritte() und etappen() – muss dazu passen): alle ersten
+     Stufen, dann nach dem Anteil im Spiel; Rhythmus endet mit den Prüfungen, Drums und Piano
+     haben eigene Seiten (ein Level = alle Stufen dieses Eintrags). Etappen: gleiche Stufennamen
+     in allen Spielen (Notenspiele: Junior, Anfänger …), sonst je 6 Levels. Gespeichert wird
+     nichts Neues – eine Etappe an- oder abwählen setzt dieselbe Auswahl wie die Einzelwahl. */
+  LP_ETAPPE: 6,
+  lpAnsicht: localStorage.getItem('schooltool-mt-lernpfad') === 'an',
+
+  lernpfad(bereich) {
+    const spiele = MT_SPIELE.filter(sp => sp.bereich === bereich);
+    const finde = id => spiele.find(sp => sp.id === id);
+    const stufenLevel = sp => this.reihe(sp).map(i => ({ titel: `${sp.titel} · ${sp.stufen[i]}`, teile: [[sp.id, i]], gruppe: sp.stufen[i] }));
+    const seite = (sp, titel) => (sp ? [{ titel: titel || sp.titel.replace(/ · Sterne sammeln$/, ''), teile: this.reihe(sp).map(i => [sp.id, i]) }] : []);
+    let levels;
+    if (bereich === 'Piano') levels = spiele.flatMap(sp => seite(sp));
+    else if (bereich === 'Drums') {
+      const eigen = ['drumgrooves', 'groove-hoeren', 'groove-fill', 'fill-hoeren', 'drumgrooves-2'];
+      const sl = id => (finde(id) ? stufenLevel(finde(id)) : []);
+      levels = [...seite(finde('drumgrooves')), ...sl('groove-hoeren'), ...seite(finde('groove-fill')), ...sl('fill-hoeren'),
+        ...seite(finde('drumgrooves-2')), ...spiele.filter(sp => !eigen.includes(sp.id)).flatMap(stufenLevel)];
+    } else {
+      // verzahnt: nach Anteil im Spiel, bei Gleichstand in der Reihenfolge der Spiele
+      const normal = spiele.filter(sp => !sp.id.startsWith('rhythmus-pruefung'));
+      levels = normal.flatMap((sp, nr) => this.reihe(sp).map((i, platz, r) => ({ l: stufenLevel(sp)[platz], anteil: platz / r.length, nr })))
+        .sort((a, b) => a.anteil - b.anteil || a.nr - b.nr).map(x => x.l);
+      if (bereich === 'Rhythmus') levels.push(...seite(finde('rhythmus-pruefung'), 'Prüfungen'));
+    }
+    // Etappen wie bei den Kindern
+    const nurSpiele = levels.every(l => l.gruppe);
+    const gleich = spiele.length > 1 && nurSpiele && new Set(spiele.filter(sp => !sp.id.startsWith('rhythmus-pruefung'))
+      .map(sp => this.reihe(sp).map(i => sp.stufen[i]).join('|'))).size === 1;
+    const etappen = [];
+    levels.forEach((l, i) => {
+      const name = gleich ? l.gruppe : `Etappe ${Math.floor(i / this.LP_ETAPPE) + 1}`;
+      const letzte = etappen[etappen.length - 1];
+      if (letzte?.name === name) { letzte.bis = i + 1; letzte.levels.push(l); }
+      else etappen.push({ name, von: i + 1, bis: i + 1, levels: [l] });
+    });
+    return etappen;
+  },
+
+  /* Ist [spiel, stufe] gerade für die Note gewählt? */
+  lpAn(k, [id, i]) {
+    const sp = MT_SPIELE.find(x => x.id === id);
+    return k.bereiche.includes(sp.bereich) && !k.ohne.includes(id) && this.stufenVon(k, sp.bereich, sp).includes(i);
+  },
+
+  /* Teile ([spiel, stufe]) einer Kategorie an- oder abwählen – in derselben Form wie die Einzelwahl:
+     gleich benannte Stufen über die Stufen des Bereichs, sonst je Spiel */
+  lpSetzen(k, bereich, teile, an) {
+    const alle = MT_SPIELE.filter(sp => sp.bereich === bereich);
+    const ids = alle.map(sp => sp.id);
+    k.stufenJe = { ...(k.stufenJe || {}) };
+    const bereichWeg = () => {
+      k.bereiche = k.bereiche.filter(b => b !== bereich);
+      k.ohne = k.ohne.filter(id => !ids.includes(id));
+      ids.forEach(id => delete k.stufenJe['spiel:' + id]);
+      delete k.stufenJe[bereich];
+    };
+    if (!this.jeSpiel(alle)) {
+      const neu = new Set(k.bereiche.includes(bereich) ? this.stufenVon(k, bereich) : []);
+      if (an && !k.bereiche.includes(bereich)) { k.bereiche = [...k.bereiche, bereich]; k.ohne = k.ohne.filter(id => !ids.includes(id)); }
+      teile.forEach(([, i]) => (an ? neu.add(i) : neu.delete(i)));
+      k.stufenJe[bereich] = [...neu].sort((a, b) => a - b);
+      if (!neu.size) bereichWeg();
+      return;
+    }
+    if (an && !k.bereiche.includes(bereich)) {
+      // Neu dazu: erst alle Spiele des Bereichs leer, dann nur die gewählten Levels
+      k.bereiche = [...k.bereiche, bereich];
+      k.ohne = [...new Set([...k.ohne, ...ids])];
+      ids.forEach(id => { k.stufenJe['spiel:' + id] = []; });
+    }
+    if (!k.bereiche.includes(bereich)) return;
+    teile.forEach(([id, i]) => {
+      const sp = alle.find(x => x.id === id);
+      const liste = new Set(k.ohne.includes(id) ? [] : this.stufenVon(k, bereich, sp));
+      if (an) liste.add(i); else liste.delete(i);
+      k.stufenJe['spiel:' + id] = [...liste].sort((a, b) => a - b);
+      k.ohne = liste.size ? k.ohne.filter(x => x !== id) : [...new Set([...k.ohne, id])];
+    });
+    if (ids.every(id => k.ohne.includes(id))) bereichWeg();
+  },
+
+  lernpfadHtml(k) {
+    const bereiche = [...new Set(MT_SPIELE.map(sp => sp.bereich))];
+    const zustand = teile => {
+      const n = teile.filter(t => this.lpAn(k, t)).length;
+      return n === teile.length ? 'true' : n ? 'mixed' : 'false';
+    };
+    return `<div class="mt-lp">
+      <p class="hint mt-lp-hinweis">Wie im Lernpfad der Kinder: Etappe antippen wählt sie für die Note an oder ab, die Kategorie wählt alle Etappen.
+        Halb gefüllt = nur ein Teil der Etappe ist gewählt.</p>
+      ${bereiche.map((b, nr) => {
+        const etappen = this.lernpfad(b);
+        const alle = etappen.flatMap(e => e.levels.flatMap(l => l.teile));
+        return `<div class="mt-kat-zeile mt-lp-zeile">
+          <button type="button" class="mt-kat-titel mt-lp-bereich" data-mt="lp-bereich" data-b="${nr}" aria-pressed="${zustand(alle)}"
+            title="Alle Etappen von ${this.esc(b)} an- oder abwählen">${this.esc(b)}</button>
+          <span class="mt-kat-chips">${etappen.map((e, j) => `<button type="button" class="mt-chip mt-lp-etappe" data-mt="lp-etappe" data-b="${nr}" data-e="${j}"
+            aria-pressed="${zustand(e.levels.flatMap(l => l.teile))}" title="${this.esc(e.levels.map((l, x) => `${e.von + x}. ${l.titel}`).join('\n'))}">
+            ${this.esc(e.name)}<span class="hint">${e.von === e.bis ? `Level ${e.von}` : `Level ${e.von}–${e.bis}`}</span></button>`).join('')}</span>
+        </div>`;
+      }).join('')}
+    </div>`;
   },
 
   /* Kurzbeschreibung der Wahl, z. B. „Stammtöne · Junior 1, Junior 2“ – für Scoreboard und Notenspalte;
@@ -559,6 +671,21 @@ const Musiktrainer = {
       };
       if (JSON.stringify(k) !== JSON.stringify(alles)) mt.kategorienVorher = JSON.parse(JSON.stringify(k));
       mt.kategorien = alles;
+      Classes.persist();
+      return this.render();
+    }
+    if (aktion === 'lp-ansicht') {
+      this.lpAnsicht = !this.lpAnsicht;
+      localStorage.setItem('schooltool-mt-lernpfad', this.lpAnsicht ? 'an' : 'aus');
+      return this.render();
+    }
+    if (aktion === 'lp-etappe' || aktion === 'lp-bereich') {
+      // Etappe oder ganze Kategorie: ist schon alles an, alles ab – sonst alles an
+      const bereich = [...new Set(MT_SPIELE.map(sp => sp.bereich))][+b.dataset.b];
+      const etappen = this.lernpfad(bereich);
+      const teile = (aktion === 'lp-etappe' ? [etappen[+b.dataset.e]] : etappen).flatMap(e => e.levels.flatMap(l => l.teile));
+      const k = this.kategorien(cls.musiktrainer);
+      this.lpSetzen(k, bereich, teile, !teile.every(t => this.lpAn(k, t)));
       Classes.persist();
       return this.render();
     }
