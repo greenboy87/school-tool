@@ -457,7 +457,10 @@ const Musiktrainer = {
     const chip = (art, wert, an, text, titel = '', bereich = '', spiel = '') => `<label class="mt-chip"${titel ? ` title="${this.esc(titel)}"` : ''}>
       <input type="checkbox" data-kat="${art}" value="${this.esc(wert)}"${bereich ? ` data-bereich="${this.esc(bereich)}"` : ''}${spiel ? ` data-spiel="${this.esc(spiel)}"` : ''} ${an ? 'checked' : ''}>${text}</label>`;
     // Zeilentitel als Knopf: wählt die ganze Zeile an – oder ab, wenn schon alles an ist
-    const titel = text => `<button type="button" class="mt-kat-titel" data-mt="kat-alle" title="Ganze Zeile an- oder abwählen">${this.esc(text)}</button>`;
+    // data-b/data-zeile/data-spiel machen den Knopf eindeutig – katNeu() findet ihn danach wieder
+    // Zeilentitel („Spiele“, „Stufen“, „Groove 1“) sind nur Überschriften – angetippt wählten sie die ganze
+    // Zeile und sahen dann selbst wie gewählt aus (Tom, 7.12.2026); dafür gibt es „Alle anwählen“
+    const titel = text => `<span class="mt-kat-titel mt-kat-ueberschrift">${this.esc(text)}</span>`;
     // Stufen nach Gruppe teilen: „Klasse 5 · 3“ → Gruppe „Klasse 5“, Chip „3“
     const gruppen = liste => {
       const g = new Map();
@@ -641,7 +644,7 @@ const Musiktrainer = {
     const alt = el?.querySelector('.mt-kategorien');
     if (!cls?.musiktrainer || !alt) return this.render();
     // Das Angetippte bleibt an seiner Stelle auf dem Bildschirm (Tom: „die Seite springt hoch und runter“)
-    const attr = ['data-mt', 'data-b', 'data-e', 'data-kat', 'value', 'data-bereich', 'data-spiel'];
+    const attr = ['data-mt', 'data-b', 'data-e', 'data-zeile', 'data-kat', 'value', 'data-bereich', 'data-spiel'];
     const sel = anker?.closest ? attr.filter(a => anker.hasAttribute(a))
       .map(a => `[${a}="${CSS.escape(anker.getAttribute(a))}"]`).join('') : '';
     const obenVorher = sel ? anker.getBoundingClientRect().top : null;
@@ -656,11 +659,11 @@ const Musiktrainer = {
     const ziel = document.getElementById('mt-auswertung');
     if (ziel && this.ergebnis?.klasseId === cls.musiktrainer.id) { this.benotungSenden(cls); this.tabelle(cls, ziel); }
     else this.laden();
-    const neuAnker = sel && neu.parentElement?.querySelector(sel);
-    if (neuAnker && obenVorher !== null) {
-      const d = neuAnker.getBoundingClientRect().top - obenVorher;
+    // Nur ein eindeutiger Treffer taugt als Anker; kein focus() – der Fokusrahmen sah aus wie „gewählt“
+    const treffer = sel ? neu.querySelectorAll(sel) : [];
+    if (treffer.length === 1 && obenVorher !== null) {
+      const d = treffer[0].getBoundingClientRect().top - obenVorher;
       if (Math.abs(d) > 0.5) window.scrollBy(0, d);
-      if (neuAnker.matches('input, button')) neuAnker.focus({ preventScroll: true });
     }
   },
 
