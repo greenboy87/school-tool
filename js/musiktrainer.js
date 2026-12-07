@@ -636,10 +636,18 @@ const Musiktrainer = {
      kurz: ohne die Liste abgewählter Spiele (Überschrift am Beamer) */
   /* Nach einer Änderung an der Auswahl nur die Auswahl und die Tabelle neu zeichnen – nicht den ganzen
      Reiter: der stand sonst kurz auf „Lade Ergebnisse …“, wurde niedriger und die Seite ruckelte (Tom, 7.12.2026) */
-  katNeu() {
+  katNeu(anker) {
     const cls = this.klasse(), el = this.ansicht();
     const alt = el?.querySelector('.mt-kategorien');
     if (!cls?.musiktrainer || !alt) return this.render();
+    // Das Angetippte bleibt an seiner Stelle auf dem Bildschirm (Tom: „die Seite springt hoch und runter“)
+    const attr = ['data-mt', 'data-b', 'data-e', 'data-kat', 'value', 'data-bereich', 'data-spiel'];
+    const sel = anker?.closest ? attr.filter(a => anker.hasAttribute(a))
+      .map(a => `[${a}="${CSS.escape(anker.getAttribute(a))}"]`).join('') : '';
+    const obenVorher = sel ? anker.getBoundingClientRect().top : null;
+    // Die Tabelle darunter schrumpft beim Umwählen nicht (sonst rutscht die Seite, wenn kurz nichts gewählt ist)
+    const ziel0 = document.getElementById('mt-auswertung');
+    if (ziel0) ziel0.style.minHeight = `${Math.max(ziel0.offsetHeight, parseFloat(ziel0.style.minHeight) || 0)}px`;
     const t = document.createElement('template');
     t.innerHTML = this.kategorienHtml(cls.musiktrainer).trim();
     const neu = t.content.firstElementChild;
@@ -648,6 +656,12 @@ const Musiktrainer = {
     const ziel = document.getElementById('mt-auswertung');
     if (ziel && this.ergebnis?.klasseId === cls.musiktrainer.id) { this.benotungSenden(cls); this.tabelle(cls, ziel); }
     else this.laden();
+    const neuAnker = sel && neu.parentElement?.querySelector(sel);
+    if (neuAnker && obenVorher !== null) {
+      const d = neuAnker.getBoundingClientRect().top - obenVorher;
+      if (Math.abs(d) > 0.5) window.scrollBy(0, d);
+      if (neuAnker.matches('input, button')) neuAnker.focus({ preventScroll: true });
+    }
   },
 
   /* Sind alle Bereiche, Spiele und Stufen gewählt? (Dann wird „Alle Spiele zeigen“ zu „Keine Spiele zeigen“.) */
@@ -695,7 +709,7 @@ const Musiktrainer = {
       const k = this.kategorien(cls.musiktrainer);
       felder.forEach(f => this.katSetzen(k, f, an));
       Classes.persist();
-      return this.katNeu();
+      return this.katNeu(b);
     }
     if (aktion === 'kat-alles') {
       // Alles anwählen; die bisherige Wahl wird gemerkt und lässt sich zurückholen
@@ -705,7 +719,7 @@ const Musiktrainer = {
         // Schon alles an: nochmal gedrückt = alles ab
         mt.kategorien = { bereiche: [], ohne: [], stufen: k.stufen || [], gesehen: MT_SPIELE.map(sp => sp.id), stufenJe: {} };
         Classes.persist();
-        return this.katNeu();
+        return this.katNeu(b);
       }
       const alles = {
         bereiche, ohne: [], stufen: k.stufen || [], gesehen: MT_SPIELE.map(sp => sp.id),
@@ -714,7 +728,7 @@ const Musiktrainer = {
       if (JSON.stringify(k) !== JSON.stringify(alles)) mt.kategorienVorher = JSON.parse(JSON.stringify(k));
       mt.kategorien = alles;
       Classes.persist();
-      return this.katNeu();
+      return this.katNeu(b);
     }
     if (aktion === 'kat-bereich-alle') {
       // Ganze Kategorie aufgeklappt: ist schon alles an, alles ab – sonst alles an
@@ -723,23 +737,23 @@ const Musiktrainer = {
       const k = this.kategorien(cls.musiktrainer);
       this.lpSetzen(k, bereich, teile, !teile.every(t => this.lpAn(k, t)));
       Classes.persist();
-      return this.katNeu();
+      return this.katNeu(b);
     }
     if (aktion === 'kat-auf') {
       const bb = b.dataset.b;
       if (this.katOffen.has(bb)) this.katOffen.delete(bb); else this.katOffen.add(bb);
       try { localStorage.setItem('schooltool-mt-kat-offen', JSON.stringify([...this.katOffen])); } catch { /* egal */ }
-      return this.katNeu();
+      return this.katNeu(b);
     }
     if (aktion === 'kat-klappe') {
       this.katZu = !this.katZu;
       localStorage.setItem('schooltool-mt-auswahl-zu', this.katZu ? 'ja' : 'nein');
-      return this.katNeu();
+      return this.katNeu(b);
     }
     if (aktion === 'lp-ansicht') {
       this.lpAnsicht = !this.lpAnsicht;
       localStorage.setItem('schooltool-mt-lernpfad', this.lpAnsicht ? 'an' : 'aus');
-      return this.katNeu();
+      return this.katNeu(b);
     }
     if (aktion === 'lp-etappe' || aktion === 'lp-bereich') {
       // Etappe oder ganze Kategorie: ist schon alles an, alles ab – sonst alles an
@@ -749,13 +763,13 @@ const Musiktrainer = {
       const k = this.kategorien(cls.musiktrainer);
       this.lpSetzen(k, bereich, teile, !teile.every(t => this.lpAn(k, t)));
       Classes.persist();
-      return this.katNeu();
+      return this.katNeu(b);
     }
     if (aktion === 'kat-zurueck') {
       const mt = cls.musiktrainer;
       if (mt.kategorienVorher) { mt.kategorien = mt.kategorienVorher; delete mt.kategorienVorher; }
       Classes.persist();
-      return this.katNeu();
+      return this.katNeu(b);
     }
     if (aktion === 'nurqr') return this.nurQrZeigen(cls ? cls.name : '');
     if (aktion === 'einrichten') {
@@ -872,7 +886,7 @@ const Musiktrainer = {
       // Bereich, Spiel oder Stufe an- oder abwählen; Spiele und Stufen hängen an den Bereichen
       this.katSetzen(this.kategorien(cls.musiktrainer), e.target, e.target.checked);
       Classes.persist();
-      return this.katNeu();
+      return this.katNeu(e.target);
     }
     if (e.target.dataset.mtScore !== undefined) {
       this.score = e.target.checked;
