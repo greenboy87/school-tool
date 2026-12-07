@@ -760,10 +760,13 @@ const Stundenplan = {
   },
 
   /* Zweite Hälfte einer Doppelstunde (gleiches Fach, gleiche Klasse, direkt
-     davor) – der Schulmanager will den Inhalt nur in der ersten */
+     davor) – der Schulmanager will den Inhalt nur in der ersten. Nur bei
+     gleicher Art: Ist eine Hälfte geändert oder Sonderstunde (Vertretung), führt
+     der Schulmanager beide getrennt, und die zweite braucht ihren eigenen Inhalt
+     (27.11.: 4. Std. 5b geändert, 5. Std. 5b blieb leer und unbestätigt) */
   doppelFolge(t, stunden) {
     const nr = x => parseInt(this.STUNDEN[this.uhr(x.beginn)], 10);
-    return !isNaN(nr(t)) && stunden.some(v => v !== t && v.fach === t.fach &&
+    return !isNaN(nr(t)) && stunden.some(v => v !== t && v.fach === t.fach && v.art === t.art &&
       this.klassenText(v) === this.klassenText(t) && nr(v) === nr(t) - 1);
   },
 
