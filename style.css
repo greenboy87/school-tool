@@ -2803,7 +2803,10 @@ button.plan-thema-wort.folge { color: var(--muted); font-style: normal; font-wei
 .mt-kat-titel { min-width: 5.6rem; flex: none; font-size: .78rem; color: var(--muted); text-align: left; background: none; border: none;
   padding: .15rem .3rem; margin-left: -.3rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
 .mt-kat-titel:hover { color: var(--accent); background: var(--active-soft); }
-.mt-kat-ueberschrift, .mt-kat-ueberschrift:hover { color: var(--muted); background: none; cursor: default; }
+.mt-kat-ueberschrift, .mt-kat-ueberschrift:hover, .mt-kat-ueberschrift:focus { color: var(--muted); background: none; cursor: pointer; }
+.mt-kat-ueberschrift:focus-visible { outline: 1px dashed var(--muted); }
+.mt-kat-alle-hinweis { font-size: .65rem; opacity: 0; margin-left: .2rem; text-decoration: underline; }
+.mt-kat-ueberschrift:hover .mt-kat-alle-hinweis { opacity: .8; }
 .mt-kat-bereich { min-width: 5.2rem; font-size: .75rem; font-weight: 600; color: var(--muted); }
 .mt-chip .hint { font-size: .72rem; }
 .mt-knoepfe { margin: 0 0 .6rem; }

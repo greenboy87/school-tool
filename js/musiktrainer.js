@@ -458,9 +458,11 @@ const Musiktrainer = {
       <input type="checkbox" data-kat="${art}" value="${this.esc(wert)}"${bereich ? ` data-bereich="${this.esc(bereich)}"` : ''}${spiel ? ` data-spiel="${this.esc(spiel)}"` : ''} ${an ? 'checked' : ''}>${text}</label>`;
     // Zeilentitel als Knopf: wählt die ganze Zeile an – oder ab, wenn schon alles an ist
     // data-b/data-zeile/data-spiel machen den Knopf eindeutig – katNeu() findet ihn danach wieder
-    // Zeilentitel („Spiele“, „Stufen“, „Groove 1“) sind nur Überschriften – angetippt wählten sie die ganze
-    // Zeile und sahen dann selbst wie gewählt aus (Tom, 7.12.2026); dafür gibt es „Alle anwählen“
-    const titel = text => `<span class="mt-kat-titel mt-kat-ueberschrift">${this.esc(text)}</span>`;
+    // Zeilentitel („Spiele“, „Stufen“, „Groove 1“): antippen wählt die ganze Zeile an – oder ab, wenn schon
+    // alles an ist. Sieht aus wie eine Überschrift, nie wie gewählt (Tom, 7.12.2026). data-b/data-zeile/data-spiel
+    // machen den Knopf eindeutig, damit katNeu() ihn nach dem Neuzeichnen wiederfindet.
+    const titel = (text, b = '', spiel = '') => `<button type="button" class="mt-kat-titel mt-kat-ueberschrift" data-mt="kat-alle" data-b="${this.esc(b)}"
+      data-zeile="${this.esc(text)}"${spiel ? ` data-spiel="${this.esc(spiel)}"` : ''} title="Ganze Zeile an- oder abwählen">${this.esc(text)} <span class="mt-kat-alle-hinweis">alle</span></button>`;
     // Stufen nach Gruppe teilen: „Klasse 5 · 3“ → Gruppe „Klasse 5“, Chip „3“
     const gruppen = liste => {
       const g = new Map();
@@ -500,12 +502,12 @@ const Musiktrainer = {
     const spielChip = sp => chip('spiel', sp.id, spielAn(sp), this.esc(sp.titel.replace(/ · Sterne sammeln$/, '')), `${b}: ${sp.titel}`, b);
     let inhalt;
     if (!this.jeSpiel(alle)) {
-      inhalt = `<div class="mt-kat-zeile">${titel('Spiele')}<span class="mt-kat-chips">${alle.map(spielChip).join('')}</span></div>` +
-        gruppen(this.stufenListe(alle)).map(([g, liste]) => `<div class="mt-kat-zeile">${titel(g === 'Stufe' ? 'Stufen' : g)}
+      inhalt = `<div class="mt-kat-zeile">${titel('Spiele', b)}<span class="mt-kat-chips">${alle.map(spielChip).join('')}</span></div>` +
+        gruppen(this.stufenListe(alle)).map(([g, liste]) => `<div class="mt-kat-zeile">${titel(g === 'Stufe' ? 'Stufen' : g, b)}
           <span class="mt-kat-chips">${liste.map(st => chip('stufe', st.i, an && this.stufenVon(k, b).includes(st.i), this.esc(st.kurz), st.titel, b)).join('')}</span></div>`).join('');
     } else {
       inhalt = alle.map(sp => `<div class="mt-kat-spielblock">${spielChip(sp)}` +
-        gruppen(this.reihe(sp).map(i => ({ i, name: sp.stufen[i], titel: '' }))).map(([g, liste]) => `<div class="mt-kat-zeile">${g === 'Stufe' ? '' : titel(g)}
+        gruppen(this.reihe(sp).map(i => ({ i, name: sp.stufen[i], titel: '' }))).map(([g, liste]) => `<div class="mt-kat-zeile">${g === 'Stufe' ? '' : titel(g, b, sp.id)}
           <span class="mt-kat-chips">${liste.map(st => chip('stufe', st.i, spielAn(sp) && this.stufenVon(k, b, sp).includes(st.i), this.esc(st.kurz), `${sp.titel}: ${st.titel}`, b, sp.id)).join('')}</span></div>`).join('') +
         '</div>').join('');
     }
