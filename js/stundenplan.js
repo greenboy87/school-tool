@@ -110,6 +110,12 @@ const Stundenplan = {
     // im Vollbild füllt der Plan wie bisher den Bildschirm.
     let groesse = parseFloat(localStorage.getItem(this.GROESSE_KEY));
     this.groesse = this.GROESSEN.includes(groesse) ? groesse : 1;
+    // ⋯-Menü: nach einer Wahl oder einem Klick daneben wieder zu
+    document.addEventListener('click', e => {
+      for (const d of document.querySelectorAll('details.plan-mehr[open]')) {
+        if (!d.contains(e.target) || e.target.closest('.plan-mehr-liste')) d.open = false;
+      }
+    });
     document.getElementById('plan-kleiner').addEventListener('click', () => this.groesseStellen(-1));
     document.getElementById('plan-groesser').addEventListener('click', () => this.groesseStellen(1));
     document.getElementById('plan-groesse-wert').addEventListener('click', () => this.groesseStellen(0));
@@ -239,6 +245,11 @@ const Stundenplan = {
       if (kb) { this.klassenbuchOeffnen(kb); return; }
       const kbTag = e.target.closest('[data-kbtag]');
       if (kbTag) { this.klassenbuchTag(kbTag.dataset.kbtag); return; }
+      if (e.target.closest('[data-nachmittag]')) {
+        this.nachmittagSchalter.checked = !this.nachmittagSchalter.checked;
+        this.nachmittagSchalter.dispatchEvent(new Event('change'));
+        return;
+      }
       const kbWoche = e.target.closest('[data-kbwoche]');
       if (kbWoche) { this.klassenbuchWoche(kbWoche.dataset.kbwoche); return; }
       const datei = e.target.closest('[data-oeffnen]');
@@ -2427,7 +2438,8 @@ const Stundenplan = {
     const planung = this.planenSchalter.checked && this.planung(buchCls, t);
     marken.push(this.themenHtml(t, buchCls, mitKnoepfen));
     if (buchCls && !t.entfaellt && this.standSchalter.checked) marken.push(this.notizFeld(t, buchCls));
-    const kb = this.klassenbuchKnopf(t, buchCls, mitKnoepfen === 'start');
+    // Klassenbuch je Stunde nur noch in der Woche (Symbol); im Tag erledigt es „Heute alles eintragen“
+    const kb = mitKnoepfen === 'start' ? this.klassenbuchKnopf(t, buchCls, true) : '';
     if (kb) marken.push(`<span class="plan-kb-zeile">${kb}</span>`);
     const info = buchCls && !t.entfaellt && ((buchCls.stundenbuch || {})[this.buchSchluessel(t)] || {}).i;
     if (info) marken.push(`<span class="plan-info" title="Info zu dieser Stunde – klicken zum Ändern">${Icons.raw('alert')}${this.esc(info)}</span>`);
@@ -2491,6 +2503,11 @@ const Stundenplan = {
     stand.classList.toggle('fehler', !!this.fehler);
     if (this.fehler) stand.textContent = 'Nicht aktualisiert: ' + this.fehler +
       (this.geholt ? ' – gezeigt wird der Stand von ' + this.uhr(new Date(this.geholt)) : '');
+    // Der gewöhnliche Stand („Aktualisiert 10:15 · iPads abgeglichen 3.12.“) steht
+    // nur im Hinweis von „Aktualisieren“; sichtbar bleiben Laden, Meldungen und Fehler
+    const neuKnopf = document.getElementById('btn-plan-neu');
+    neuKnopf.title = 'Jetzt neu vom Schulmanager holen' + (stand.textContent ? '\n\n' + stand.textContent : '');
+    if (!this.laedt && !this.hinweis && !this.fehler && !this.ipadMeldung) stand.textContent = '';
 
     if (!abo) {
       inhalt.innerHTML = `<div class="empty-state">
@@ -2936,9 +2953,10 @@ const Stundenplan = {
       : !this.tagWahl && this.klassenbuchStunden(heute).length ? heute : null;
     const tagKopf = `<div class="plan-wochen-nav plan-tag-nav">
       <button type="button" class="small" data-tagnav="-1" ${davor ? '' : 'disabled'} aria-label="Tag zurück">‹</button>
-      <h3 class="plan-zwischen">${name ? name + ', ' : ''}${this.tagName(datum)}</h3>
       <button type="button" class="small" data-tagnav="1" ${danach ? '' : 'disabled'} aria-label="Tag vor">›</button>
+      <h3 class="plan-zwischen">${name ? name + ', ' : ''}${this.tagName(datum)}</h3>
       ${this.tagWahl ? '<button type="button" class="small" data-tag="" title="Zurück zum heutigen Tag (Taste H)">Heute</button>' : ''}
+      ${this.tagNotiz(tag) ? '' : `<button type="button" class="small plan-tagnotiz-plus" data-tagnotiz="${tag}" title="Eintrag für den ganzen Tag (Bühnenaufbau, Schulfest …)" aria-label="Eintrag für den Tag">${Icons.raw('plus')}</button>`}
       ${kbTag ? `<button type="button" class="small" data-kbtag="${kbTag}" title="Alle Stunden ${kbTag === heute ? 'von heute' : 'dieses Tags'} ins Klassenbuch: Thema eintragen (nie die Notiz) und Anwesenheit bestätigen (geht erst ab Stundenbeginn) – im Schulmanager-Tab dann das Lesezeichen anklicken">${Icons.raw('book')}${kbTag === heute ? 'Heute alles eintragen' : 'Klassenbuch eintragen'}</button>` : ''}
       ${datum.getDay() === 5 && !istFrei ? `<button type="button" class="small${kl ? ' plan-kl-an' : ''}" data-kl="${tag}" title="${kl ? 'Kurzstunden mit Klassenleiterstunde 11:10–11:40 – anklicken: an diesem Freitag doch nicht' : 'An diesem Freitag ist Klassenleiterstunde (Kurzstunden)'}">${kl ? 'KL-Freitag ✓' : 'KL-Stunde?'}</button>` : ''}
       ${vorschau ? `<span class="plan-vorschau-hinweis" title="Noch nicht im Schulmanager-Abo – aus der Regelwoche">Vorschau</span>
@@ -2947,7 +2965,7 @@ const Stundenplan = {
     const notiz = this.tagNotiz(tag);
     const tagNotiz = notiz
       ? `<button type="button" class="plan-tagnotiz" data-tagnotiz="${tag}" title="Eintrag für den ganzen Tag – klicken zum Ändern">${Icons.raw('alert')}${this.esc(notiz)}</button>`
-      : `<button type="button" class="small plan-tagnotiz-plus" data-tagnotiz="${tag}" title="Etwas für den ganzen Tag eintragen (Bühnenaufbau, Schulfest …)">${Icons.raw('plus')}Eintrag für den Tag</button>`;
+      : '';
     return `${kopf}${tagKopf}${tagNotiz}
       <ul class="plan-liste">${zeilen.length ? zeilen : `<li class="hint">${istFrei ? this.esc(this.ferienName(tag) || 'Als unterrichtsfrei markiert.') : 'Keine Stunden an diesem Tag.'}</li>`}</ul>${aenderungen}`;
   },
@@ -2977,8 +2995,8 @@ const Stundenplan = {
     const alleFrei = vorschauTage.length && vorschauTage.every(tag => this.istFrei(tag));
     const nav = `<div class="plan-wochen-nav">
       <button type="button" class="small" data-woche="-1" ${zurueck ? '' : 'disabled'} aria-label="Woche zurück">‹</button>
-      <strong>${titel}</strong> <span class="hint">${mo.getDate()}.${mo.getMonth() + 1}. – ${fr.getDate()}.${fr.getMonth() + 1}.</span>
       <button type="button" class="small" data-woche="1" ${vor ? '' : 'disabled'} aria-label="Woche vor">›</button>
+      <strong>${titel}</strong> <span class="hint">${mo.getDate()}.${mo.getMonth() + 1}. – ${fr.getDate()}.${fr.getMonth() + 1}.</span>
       <button type="button" class="small" data-tag="" title="Heute als Tagesansicht (Taste H)">Heute</button>
       ${this.klassenbuchWocheStunden(this.tagSchluessel(mo)).length ? `<button type="button" class="small" data-kbwoche="${this.tagSchluessel(mo)}" title="Alle Stunden dieser Woche bis heute ins Klassenbuch: Thema eintragen (nie die Notiz) und Anwesenheit bestätigen – schon Eingetragenes bleibt, wie es ist. Im Schulmanager-Tab dann das Lesezeichen anklicken (ab v470 neu in die Leiste ziehen).">${Icons.raw('book')}Woche eintragen</button>` : ''}
       ${vorschauTage.length ? `<span class="plan-vorschau-hinweis" title="Noch nicht im Schulmanager-Abo – aus der Regelwoche. Entfall und Vertretung kommen, sobald das Abo die Woche enthält.">Vorschau</span>
@@ -2989,10 +3007,17 @@ const Stundenplan = {
     const tageDerWoche = [0, 1, 2, 3, 4].map(i => { const d = new Date(mo); d.setDate(d.getDate() + i); return this.tagSchluessel(d); });
     if (!woche.length && !tageDerWoche.some(tag => this.istFrei(tag))) return nav + '<p class="hint">Für diese Woche stehen keine Stunden im Plan.</p>';
 
+    // Nachmittag zugeklappt: Aufsicht, Vertretung, Sonder- und geänderte Stunden
+    // stehen trotzdem da – die darf man nicht verpassen
+    const besonders = t => !t.entfaellt && (t.aufsicht || t.sonder || t.extra ||
+      t.art === 'changedLesson' || t.art === 'specialLesson' || /supervision|substitution/i.test(t.art || ''));
+    const nachmittagWichtig = z => woche.some(t => this.uhr(t.beginn) === z && besonders(t));
+    const zugeklappt = this.nachmittagSchalter.checked ? 0
+      : woche.filter(t => this.uhr(t.beginn) >= '13:00' && !t.entfaellt && !nachmittagWichtig(this.uhr(t.beginn))).length;
     // Alle Stunden 1–6 als Zeilen – auch leere, damit man dort eine Stunde anlegen kann
     const regulaer = Object.entries(this.STUNDEN).filter(([z, n]) => /^[1-6]\./.test(n)).map(([z]) => z);
     const zeiten = [...new Set([...woche.map(t => this.uhr(t.beginn)), ...regulaer])].sort()
-      .filter(z => this.nachmittagSchalter.checked || z < '13:00');
+      .filter(z => this.nachmittagSchalter.checked || z < '13:00' || nachmittagWichtig(z));
     const heute = this.tagSchluessel(jetzt);
     const tage = [0, 1, 2, 3, 4].map(i => { const d = new Date(mo); d.setDate(d.getDate() + i); return d; });
     const kopf = '<div class="plan-ecke"></div>' + tage.map(d =>
@@ -3021,6 +3046,9 @@ const Stundenplan = {
       const nr = this.STUNDEN[z];
       return `<div class="plan-uhr">${nr ? `<strong class="plan-nr${nr === 'Pause' ? ' pause' : ''}">${nr}</strong>` : ''}${z}</div>${zeile}`;
     }).join('');
-    return `${nav}<div class="plan-raster-huelle"><div class="plan-raster">${kopf}${zellen}</div></div>`;
+    const nm = this.nachmittagSchalter.checked;
+    const nachmittag = `<button type="button" class="small plan-nachmittag-knopf" data-nachmittag
+      title="${nm ? 'Nachmittag (ab der 7. Stunde) wieder zuklappen' : 'Nachmittag (ab der 7. Stunde) aufklappen'}">${nm ? '−' : '＋'} 7.–8. Stunde${zugeklappt ? ` (${zugeklappt})` : ''}</button>`;
+    return `${nav}<div class="plan-raster-huelle"><div class="plan-raster">${kopf}${zellen}</div></div>${nachmittag}`;
   },
 };

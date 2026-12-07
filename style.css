@@ -3405,3 +3405,28 @@ dialog.mt-noten-dialog::backdrop { background: rgba(8, 4, 24, .55); }
 .proben-frueh-dialog .frueh-block { margin: .4rem 0 .7rem; }
 .proben-frueh-dialog .frueh-kopf { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
 .proben-frueh-dialog pre { white-space: pre-wrap; font: inherit; margin: .3rem 0 0; padding: .5rem .7rem; border-radius: .5rem; background: var(--hover); user-select: text; }
+
+/* Kopfzeile des Plans: zweite Zeile fest, in Heute und Woche gleich (v476) */
+.plan-kopf-knoepfe { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.plan-mehr { position: relative; }
+.plan-mehr > summary { list-style: none; cursor: pointer; padding: .3rem .7rem; border: 1px solid var(--border); border-radius: 8px; font-weight: 700; line-height: 1; }
+.plan-mehr > summary::-webkit-details-marker { display: none; }
+.plan-mehr-liste { position: absolute; z-index: 20; top: calc(100% + .3rem); left: 0; display: flex; flex-direction: column; align-items: stretch; gap: .35rem;
+  padding: .5rem; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.35); min-width: 13rem; }
+.plan-mehr-liste > * { text-align: left; }
+.plan-tag-nav .plan-tagnotiz-plus { margin: 0; padding: .2rem .45rem; }
+.plan-tag-nav .plan-tagnotiz-plus .icon { margin: 0; }
+
+/* Wochenansicht: leere Notiz (✎, „zuletzt …“) und Klassenbuch-Symbol erst beim
+   Drüberfahren – Platz bleibt, damit nichts springt; ohne Maus (iPad) immer sichtbar */
+@media (hover: hover) {
+  .plan-zelle .plan-notiz:placeholder-shown:not(:focus),
+  .plan-zelle .plan-kb-zeile { opacity: 0; transition: opacity .12s; }
+  .plan-zelle:hover .plan-notiz:placeholder-shown,
+  .plan-zelle:hover .plan-kb-zeile,
+  .plan-zelle .plan-kb-zeile:focus-within { opacity: 1; }
+}
+/* Tagesansicht: „zuletzt …“ blasser und kleiner */
+.plan-liste .plan-notiz::placeholder { opacity: .32; font-size: .85em; }
+.plan-nachmittag-knopf { margin-top: .5rem; opacity: .75; }
+.plan-nachmittag-knopf:hover { opacity: 1; }
