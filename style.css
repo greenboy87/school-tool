@@ -3234,8 +3234,10 @@ html.locked .live-anzeige { display: none; }
 /* Einzelwahl in festen Spalten: eine Karte je Kategorie, Inhalt immer gleich (nichts springt) */
 .mt-kat-karten { display: flex; flex-direction: column; gap: .4rem; }
 .mt-kat-karten .mt-kat-karte { margin: 0; }
-.mt-kat-kopfzeile { display: flex; align-items: center; gap: .6rem; }
+.mt-kat-kopfzeile { display: flex; align-items: center; gap: .6rem; width: 100%; background: none; border: 0; padding: .15rem 0;
+  color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .mt-kat-kopfzeile .mt-kat-kopf { flex: 1; }
+.mt-kat-pfeil { font-size: .85rem; opacity: .7; }
 .mt-kat-zahl { font-size: .76rem; color: var(--text-muted, inherit); opacity: .75; }
 .mt-kat-karte.offen { padding-bottom: .5rem; }
 .mt-kat-alle-zeile { display: flex; }

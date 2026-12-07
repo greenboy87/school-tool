@@ -510,13 +510,13 @@ const Musiktrainer = {
     const offen = this.katOffen.has(b);
     const gesamt = alle.reduce((n, sp) => n + this.reihe(sp).length, 0);
     const gewaehlt = an ? alle.filter(spielAn).reduce((n, sp) => n + this.reihe(sp).filter(i => this.stufenVon(k, b, this.jeSpiel(alle) ? sp : undefined).includes(i)).length, 0) : 0;
-    return `<section class="mt-kat-karte${an ? ' an' : ''}${offen ? ' offen' : ''}">
-      <div class="mt-kat-kopfzeile">
-        <label class="mt-kat-kopf"><input type="checkbox" data-kat="bereich" value="${this.esc(b)}"${an ? ' checked' : ''}>${this.esc(b)}</label>
+    return `<section class="mt-kat-karte${gewaehlt ? ' an' : ''}${offen ? ' offen' : ''}">
+      <button type="button" class="mt-kat-kopfzeile" data-mt="kat-auf" data-b="${this.esc(b)}" aria-expanded="${offen}"
+        title="${offen ? 'Zuklappen' : 'Spiele und Stufen zeigen'}">
+        <span class="mt-kat-kopf">${this.esc(b)}</span>
         <span class="mt-kat-zahl">${gewaehlt ? `${gewaehlt} von ${gesamt} Levels` : 'nicht gewählt'}</span>
-        <button type="button" class="small mt-kat-auf" data-mt="kat-auf" data-b="${this.esc(b)}" aria-expanded="${offen}"
-          title="${offen ? 'Zuklappen' : 'Spiele und Stufen zeigen'}">${offen ? 'Zuklappen ▴' : 'Ausklappen ▾'}</button>
-      </div>
+        <span class="mt-kat-pfeil" aria-hidden="true">${offen ? '▴' : '▾'}</span>
+      </button>
       ${offen ? `<div class="mt-kat-alle-zeile"><button type="button" class="small" data-mt="kat-bereich-alle" data-b="${this.esc(b)}"
         title="Alle Spiele und Stufen dieser Kategorie an- oder abwählen">${gewaehlt === gesamt ? 'Alle abwählen' : 'Alle anwählen'}</button></div>${inhalt}` : ''}</section>`;
   },
@@ -848,6 +848,20 @@ const Musiktrainer = {
         k.bereiche = k.bereiche.filter(x => x !== b);
         k.ohne = k.ohne.filter(id => !alle.some(sp => sp.id === id));
       }
+    }
+    if (kat === 'stufe' && !this.jeSpiel(alle)) {
+      // Gemeinsame Stufenzeile: nur die Stufe – welche Spiele, wählt man selbst. War die Kategorie aus,
+      // sind erst alle Spiele aus (vorher gingen dabei alle Spiele an, Tom, 7.12.2026)
+      const neu = new Set(k.bereiche.includes(b) ? this.stufenVon(k, b) : []);
+      if (an && !k.bereiche.includes(b)) { k.bereiche = [...k.bereiche, b]; k.ohne = [...new Set([...k.ohne, ...alle.map(sp => sp.id)])]; }
+      if (an) neu.add(Number(wert)); else neu.delete(Number(wert));
+      k.stufenJe[b] = [...neu].sort((x, y) => x - y);
+      if (!neu.size) {
+        k.bereiche = k.bereiche.filter(x => x !== b);
+        k.ohne = k.ohne.filter(id => !alle.some(sp => sp.id === id));
+        delete k.stufenJe[b];
+      }
+      return;
     }
     if (kat === 'stufe') this.lpSetzen(k, b, [[feld.dataset.spiel || alle[0].id, Number(wert)]], an);
   },

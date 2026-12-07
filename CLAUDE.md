@@ -51,7 +51,7 @@ es nicht): Es geht eine leere Auswahl zum Worker, die Kinder sehen keinen Kasten
 wird sie beim Übertragen in die Klassenliste, nicht beim Umschalten der
 Kategorien (`kategorien`: Bereiche × Spiele × Stufen je Bereich).
 Auswahl der Kategorien (`kategorienHtml`): Einzelwahl als Liste, eine Zeile je Kategorie (`katKarte`)
-mit „x von y Levels“, einzeln ausklappbar (`katOffen`, localStorage) – aufgeklappt immer alle Spiele und Stufen,
+mit „x von y Levels“; Antippen der Kopfzeile klappt nur auf (`katOffen`, localStorage), gewählt wird innen (Stufe in gemeinsamer Zeile wählt keine Spiele mit) – aufgeklappt immer alle Spiele und Stufen,
 damit beim Antippen nichts springt (Tom, 7.12.2026). „Alle Spiele zeigen“ wird bei voller Auswahl zu „Keine Spiele zeigen“ (`allesGewaehlt`).
 Daneben „Nach Lernpfad wählen“ (`lernpfadHtml`, Etappen wie `music-trainer/js/lernpfad.js`) und
 „Auswahl einklappen“ (`katZu`, zeigt nur eine Zeile mit der Auswahl).
