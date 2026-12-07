@@ -95,10 +95,10 @@ h1[data-icon], h2[data-icon], h3[data-icon] { display: flex; align-items: center
 /* Muss nach den display-Regeln oben stehen: sonst überstimmen sie das hidden-Attribut */
 [hidden] { display: none !important; }
 html, body { margin: 0; padding: 0; }
+html { background-color: var(--bg); }
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background: var(--page-bg) fixed;
-  background-color: var(--bg);
+  background: transparent;
   color: var(--text);
   min-height: 100vh;
 }
@@ -111,6 +111,13 @@ hr { border: none; border-top: 1px solid var(--border); margin: 1.2em 0; }
 .hint { color: var(--muted); font-size: .85rem; line-height: 1.45; }
 kbd { background: var(--panel); border: 1px solid var(--border); border-radius: 4px; padding: 0 .35em; font-size: .85em; }
 code { background: var(--panel); border-radius: 4px; padding: 0 .3em; }
+
+/* Seitenhintergrund als eigene, feste Ebene statt „background-attachment: fixed“ – das zwang Chrome,
+   bei jedem Scrollschritt die ganze Seite neu zu malen (Tom, 7.12.2026: „Scrollen ruckelt“) */
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--page-bg); background-color: var(--bg); will-change: transform;
+}
 
 /* ---------- Topbar ---------- */
 .topbar {
@@ -146,8 +153,10 @@ code { background: var(--panel); border-radius: 4px; padding: 0 .3em; }
 .tab-page.active { display: block; }
 
 .card {
+  /* Kein Milchglas-Weichzeichner auf Karten: hinter ihnen liegt nur der ruhige Farbverlauf, der Effekt war
+     kaum zu sehen, aber beim Scrollen musste jede Karte neu weichgezeichnet werden (gemessen: ruckelte
+     deutlich, ohne glatt 60 Bilder/s). Leiste oben und Dialoge behalten ihn. */
   background: var(--card); border: 1px solid var(--card-border); border-radius: var(--radius);
-  -webkit-backdrop-filter: var(--glass); backdrop-filter: var(--glass);
   box-shadow: var(--shadow); padding: 1.2rem;
 }
 
@@ -2605,7 +2614,7 @@ button.plan-thema-wort.folge { color: var(--muted); font-style: normal; font-wei
 .mt-zugang code { font-size: 1.15rem; font-weight: 700; }
 .mt-filter { margin: .8rem 0; gap: .6rem; }
 .mt-filter label { display: inline-flex; flex-direction: column; gap: .2rem; font-size: .78rem; color: var(--muted); }
-.mt-tabelle-rahmen { overflow-x: auto; }
+.mt-tabelle-rahmen { overflow-x: auto; contain: layout paint; }
 .mt-tabelle { border-collapse: collapse; width: 100%; font-size: .9rem; }
 .mt-tabelle th, .mt-tabelle td { border-bottom: 1px solid var(--border); padding: .4rem .5rem; text-align: center; white-space: nowrap; }
 .mt-tabelle th { font-size: .78rem; vertical-align: bottom; }
