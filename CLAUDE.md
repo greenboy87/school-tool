@@ -50,7 +50,8 @@ eigene Note sieht. Seit 17.11.2026 ist das aus (`MEINE_NOTE: false`, Tom braucht
 es nicht): Es geht eine leere Auswahl zum Worker, die Kinder sehen keinen Kasten. Festgelegt
 wird sie beim Übertragen in die Klassenliste, nicht beim Umschalten der
 Kategorien (`kategorien`: Bereiche × Spiele × Stufen je Bereich).
-Auswahl der Kategorien (`kategorienHtml`): Einzelwahl als feste Spalten, eine Karte je Kategorie
-(`katKarte`), immer mit allen Spielen und Stufen, damit beim Antippen nichts springt (Tom, 7.12.2026).
+Auswahl der Kategorien (`kategorienHtml`): Einzelwahl als Liste, eine Zeile je Kategorie (`katKarte`)
+mit „x von y Levels“, einzeln ausklappbar (`katOffen`, localStorage) – aufgeklappt immer alle Spiele und Stufen,
+damit beim Antippen nichts springt (Tom, 7.12.2026). „Alle Spiele zeigen“ wird bei voller Auswahl zu „Keine Spiele zeigen“ (`allesGewaehlt`).
 Daneben „Nach Lernpfad wählen“ (`lernpfadHtml`, Etappen wie `music-trainer/js/lernpfad.js`) und
 „Auswahl einklappen“ (`katZu`, zeigt nur eine Zeile mit der Auswahl).

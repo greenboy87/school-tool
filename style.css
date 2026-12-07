@@ -3232,7 +3232,12 @@ html.locked .live-anzeige { display: none; }
 
 /* Stufenwahl: Überschriften für Bereich und Spiel, Beschriftung links überall gleich breit */
 /* Einzelwahl in festen Spalten: eine Karte je Kategorie, Inhalt immer gleich (nichts springt) */
-.mt-kat-karten { columns: 17rem; column-gap: .6rem; }
+.mt-kat-karten { display: flex; flex-direction: column; gap: .4rem; }
+.mt-kat-karten .mt-kat-karte { margin: 0; }
+.mt-kat-kopfzeile { display: flex; align-items: center; gap: .6rem; }
+.mt-kat-kopfzeile .mt-kat-kopf { flex: 1; }
+.mt-kat-zahl { font-size: .76rem; color: var(--text-muted, inherit); opacity: .75; }
+.mt-kat-karte.offen { padding-bottom: .5rem; }
 .mt-kat-karte { break-inside: avoid; display: flex; flex-direction: column; gap: .3rem; margin: 0 0 .6rem;
   padding: .5rem .6rem .6rem; border: 1px solid var(--border); border-radius: 10px; }
 .mt-kat-karte.an { border-color: var(--accent); }

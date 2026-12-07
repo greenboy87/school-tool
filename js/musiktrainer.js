@@ -475,7 +475,9 @@ const Musiktrainer = {
         <div class="mt-kat-knoepfe">
           <button type="button" class="small mt-kat-klappe" data-mt="kat-klappe" aria-expanded="${!this.katZu}"
             title="Die Auswahl für die Note ein- oder ausklappen">${this.katZu ? 'Auswahl ändern' : 'Auswahl einklappen'}</button>
-          <button type="button" class="small" data-mt="kat-alles" data-icon="list" title="Alle Bereiche, Spiele und Stufen – zeigt, wer schon wo war">Alle Spiele zeigen</button>
+          ${this.allesGewaehlt(k)
+            ? '<button type="button" class="small" data-mt="kat-alles" data-icon="list" aria-pressed="true" title="Nochmal drücken: alles abwählen">Keine Spiele zeigen</button>'
+            : '<button type="button" class="small" data-mt="kat-alles" data-icon="list" title="Alle Bereiche, Spiele und Stufen – zeigt, wer schon wo war">Alle Spiele zeigen</button>'}
           ${vorher ? `<button type="button" class="small" data-mt="kat-zurueck" title="Die Auswahl von vor „Alle Spiele zeigen“ wiederherstellen">Vorige Auswahl</button>` : ''}
           <button type="button" class="small mt-lp-schalter" data-mt="lp-ansicht" aria-pressed="${this.lpAnsicht}"
             title="Auswahl nach Etappen wie im Lernpfad der Kinder – oder einzeln nach Bereich, Spiel und Stufe">${this.lpAnsicht ? 'Einzeln wählen' : 'Nach Lernpfad wählen'}</button>
@@ -504,9 +506,18 @@ const Musiktrainer = {
           <span class="mt-kat-chips">${liste.map(st => chip('stufe', st.i, spielAn(sp) && this.stufenVon(k, b, sp).includes(st.i), this.esc(st.kurz), `${sp.titel}: ${st.titel}`, b, sp.id)).join('')}</span></div>`).join('') +
         '</div>').join('');
     }
-    return `<section class="mt-kat-karte${an ? ' an' : ''}">
-      <label class="mt-kat-kopf"><input type="checkbox" data-kat="bereich" value="${this.esc(b)}"${an ? ' checked' : ''}>${this.esc(b)}</label>
-      ${inhalt}</section>`;
+    // Zugeklappt nur die Kopfzeile mit „x von y Levels“; aufgeklappt Spiele und Stufen (Tom, 7.12.2026)
+    const offen = this.katOffen.has(b);
+    const gesamt = alle.reduce((n, sp) => n + this.reihe(sp).length, 0);
+    const gewaehlt = an ? alle.filter(spielAn).reduce((n, sp) => n + this.reihe(sp).filter(i => this.stufenVon(k, b, this.jeSpiel(alle) ? sp : undefined).includes(i)).length, 0) : 0;
+    return `<section class="mt-kat-karte${an ? ' an' : ''}${offen ? ' offen' : ''}">
+      <div class="mt-kat-kopfzeile">
+        <label class="mt-kat-kopf"><input type="checkbox" data-kat="bereich" value="${this.esc(b)}"${an ? ' checked' : ''}>${this.esc(b)}</label>
+        <span class="mt-kat-zahl">${gewaehlt ? `${gewaehlt} von ${gesamt} Levels` : 'nicht gewählt'}</span>
+        <button type="button" class="small mt-kat-auf" data-mt="kat-auf" data-b="${this.esc(b)}" aria-expanded="${offen}"
+          title="${offen ? 'Zuklappen' : 'Spiele und Stufen zeigen'}">${offen ? 'Zuklappen ▴' : 'Ausklappen ▾'}</button>
+      </div>
+      ${offen ? inhalt : ''}</section>`;
   },
 
   /* ---------- Auswahl nach Lernpfad ----------
@@ -519,6 +530,7 @@ const Musiktrainer = {
   LP_ETAPPE: 6,
   lpAnsicht: localStorage.getItem('schooltool-mt-lernpfad') === 'an',
   katZu: localStorage.getItem('schooltool-mt-auswahl-zu') === 'ja',
+  katOffen: new Set((() => { try { return JSON.parse(localStorage.getItem('schooltool-mt-kat-offen')) || []; } catch { return []; } })()),
 
   lernpfad(bereich) {
     const spiele = MT_SPIELE.filter(sp => sp.bereich === bereich);
@@ -621,6 +633,15 @@ const Musiktrainer = {
 
   /* Kurzbeschreibung der Wahl, z. B. „Stammtöne · Junior 1, Junior 2“ – für Scoreboard und Notenspalte;
      kurz: ohne die Liste abgewählter Spiele (Überschrift am Beamer) */
+  /* Sind alle Bereiche, Spiele und Stufen gewählt? (Dann wird „Alle Spiele zeigen“ zu „Keine Spiele zeigen“.) */
+  allesGewaehlt(k) {
+    return [...new Set(MT_SPIELE.map(sp => sp.bereich))].every(b => {
+      if (!k.bereiche.includes(b)) return false;
+      const alle = MT_SPIELE.filter(sp => sp.bereich === b);
+      return alle.every(sp => !k.ohne.includes(sp.id) && this.reihe(sp).every(i => this.stufenVon(k, b, this.jeSpiel(alle) ? sp : undefined).includes(i)));
+    });
+  },
+
   kategorienText(mt, kurz) {
     const k = this.kategorien(mt);
     const spalten = this.spalten(mt);
@@ -663,6 +684,12 @@ const Musiktrainer = {
       // Alles anwählen; die bisherige Wahl wird gemerkt und lässt sich zurückholen
       const mt = cls.musiktrainer, k = this.kategorien(mt);
       const bereiche = [...new Set(MT_SPIELE.map(sp => sp.bereich))];
+      if (this.allesGewaehlt(k)) {
+        // Schon alles an: nochmal gedrückt = alles ab
+        mt.kategorien = { bereiche: [], ohne: [], stufen: k.stufen || [], gesehen: MT_SPIELE.map(sp => sp.id), stufenJe: {} };
+        Classes.persist();
+        return this.render();
+      }
       const alles = {
         bereiche, ohne: [], stufen: k.stufen || [], gesehen: MT_SPIELE.map(sp => sp.id),
         stufenJe: Object.fromEntries(bereiche.map(bb => [bb, [...new Set(MT_SPIELE.filter(sp => sp.bereich === bb).flatMap(sp => this.reihe(sp)))]])),
@@ -670,6 +697,12 @@ const Musiktrainer = {
       if (JSON.stringify(k) !== JSON.stringify(alles)) mt.kategorienVorher = JSON.parse(JSON.stringify(k));
       mt.kategorien = alles;
       Classes.persist();
+      return this.render();
+    }
+    if (aktion === 'kat-auf') {
+      const bb = b.dataset.b;
+      if (this.katOffen.has(bb)) this.katOffen.delete(bb); else this.katOffen.add(bb);
+      try { localStorage.setItem('schooltool-mt-kat-offen', JSON.stringify([...this.katOffen])); } catch { /* egal */ }
       return this.render();
     }
     if (aktion === 'kat-klappe') {
