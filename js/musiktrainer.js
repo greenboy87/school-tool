@@ -32,6 +32,8 @@ const MT_SPIELE = (() => {
     // Klasse 6 „Tonhöhen, Oktavlagen & Bassschlüssel“ (November 2026)
     ...noten('bass', 'Bassschlüssel', vier),
     ...noten('bassvz', 'Bassschlüssel Vorzeichen', vier),
+    // Klaviersystem: Violin- und Bassschlüssel zusammen (Dezember 2026)
+    ...noten('ksys', 'Klaviersystem', { stufen: ['Junior', 'Anfänger', 'Fortgeschritten', 'Profi', 'Profi 2'] }),
     ...[['etage', 'Welche Etage?'], ['name', 'Name mit Oktave'], ['taste', 'Note → Taste'], ['schreiben', 'Noten schreiben'],
       ['detektiv', 'Oktav-Detektiv'], ['platz', 'Gleicher Platz – anderer Ton']]
       .map(([id, titel]) => ({ id: `okt-${id}`, bereich: 'Oktavlagen', titel, ...vier })),
