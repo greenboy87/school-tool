@@ -454,11 +454,6 @@ const Musiktrainer = {
   kategorienHtml(mt) {
     const k = this.kategorien(mt);
     const bereiche = [...new Set(MT_SPIELE.map(sp => sp.bereich))];
-    const spiele = MT_SPIELE.filter(sp => k.bereiche.includes(sp.bereich));
-    const aktiv = spiele.filter(sp => !k.ohne.includes(sp.id));
-    // Stufen je Bereich, bei mehreren Bereichen eine Zeile für jeden
-    const mitStufen = bereiche.filter(b => aktiv.some(sp => sp.bereich === b));
-    const doppelt = sp => spiele.filter(x => x.titel === sp.titel).length > 1;
     const chip = (art, wert, an, text, titel = '', bereich = '', spiel = '') => `<label class="mt-chip"${titel ? ` title="${this.esc(titel)}"` : ''}>
       <input type="checkbox" data-kat="${art}" value="${this.esc(wert)}"${bereich ? ` data-bereich="${this.esc(bereich)}"` : ''}${spiel ? ` data-spiel="${this.esc(spiel)}"` : ''} ${an ? 'checked' : ''}>${text}</label>`;
     // Zeilentitel als Knopf: wählt die ganze Zeile an – oder ab, wenn schon alles an ist
@@ -478,38 +473,40 @@ const Musiktrainer = {
     return `
       <div class="mt-kategorien">
         <div class="mt-kat-knoepfe">
+          <button type="button" class="small mt-kat-klappe" data-mt="kat-klappe" aria-expanded="${!this.katZu}"
+            title="Die Auswahl für die Note ein- oder ausklappen">${this.katZu ? 'Auswahl ändern' : 'Auswahl einklappen'}</button>
           <button type="button" class="small" data-mt="kat-alles" data-icon="list" title="Alle Bereiche, Spiele und Stufen – zeigt, wer schon wo war">Alle Spiele zeigen</button>
           ${vorher ? `<button type="button" class="small" data-mt="kat-zurueck" title="Die Auswahl von vor „Alle Spiele zeigen“ wiederherstellen">Vorige Auswahl</button>` : ''}
           <button type="button" class="small mt-lp-schalter" data-mt="lp-ansicht" aria-pressed="${this.lpAnsicht}"
             title="Auswahl nach Etappen wie im Lernpfad der Kinder – oder einzeln nach Bereich, Spiel und Stufe">${this.lpAnsicht ? 'Einzeln wählen' : 'Nach Lernpfad wählen'}</button>
         </div>
-        ${this.lpAnsicht ? this.lernpfadHtml(k) : `
-        <div class="mt-kat-zeile">${titel('Bereich')}
-          <span class="mt-kat-chips">${bereiche.map(b => chip('bereich', b, k.bereiche.includes(b), this.esc(b))).join('')}</span></div>
-        ${spiele.length ? `
-        <div class="mt-kat-zeile">${titel('Spiel')}
-          <span class="mt-kat-chips">${spiele.map(sp => chip('spiel', sp.id, !k.ohne.includes(sp.id),
-            this.esc(sp.titel) + (doppelt(sp) ? ` <span class="hint">${this.esc(sp.bereich)}</span>` : ''), `${sp.bereich}: ${sp.titel}`)).join('')}</span></div>` : ''}
-        ${mitStufen.map(b => {
-          const imBereich = aktiv.filter(sp => sp.bereich === b);
-          // Gleich benannte Stufen: eine Auswahl für alle Spiele des Bereichs (wie bisher)
-          const ueber = mitStufen.length > 1 ? `<div class="mt-kat-ueber">${this.esc(b)}</div>` : '';
-          // Ob je Spiel gewählt wird, hängt an allen Spielen des Bereichs – so sieht der Bereich
-          // gleich aus, egal welche Spiele gerade angewählt sind
-          if (!this.jeSpiel(MT_SPIELE.filter(sp => sp.bereich === b))) return ueber + gruppen(this.stufenListe(imBereich)).map(([g, liste]) => `
-        <div class="mt-kat-zeile">
-          ${titel(g)}
-          <span class="mt-kat-chips">${liste.map(s => chip('stufe', s.i, this.stufenVon(k, b).includes(s.i), this.esc(s.kurz), s.titel, b)).join('')}</span></div>`).join('');
-          // Verschieden benannt: je Spiel eigene Zeilen, „Klasse 5 · 3“ in Gruppen geteilt
-          // Spielname als kleine Überschrift über seinen Zeilen – die Beschriftung links bleibt
-          // überall gleich breit, nichts verrutscht beim An- und Abwählen
-          return ueber + imBereich.map(sp => `<div class="mt-kat-spiel">${this.esc(sp.titel)}</div>` +
-            gruppen(this.reihe(sp).map(i => ({ i, name: sp.stufen[i], titel: '' }))).map(([g, liste]) => `
-        <div class="mt-kat-zeile">
-          ${titel(g === 'Stufe' ? 'Stufen' : g)}
-          <span class="mt-kat-chips">${liste.map(s => chip('stufe', s.i, this.stufenVon(k, b, sp).includes(s.i), this.esc(s.kurz), `${sp.titel}: ${s.titel}`, b, sp.id)).join('')}</span></div>`).join('')).join('');
-        }).join('')}`}
+        ${this.katZu ? `<p class="hint mt-kat-kurz">Gewählt: ${this.esc(this.kategorienText(mt))}</p>` : this.lpAnsicht ? this.lernpfadHtml(k) : `
+        <div class="mt-kat-karten">${bereiche.map(b => this.katKarte(k, b, chip, titel, gruppen)).join('')}</div>`}
       </div>`;
+  },
+
+  /* Eine Kategorie als Karte: immer alle Spiele und Stufen, auch wenn die Kategorie aus ist –
+     so verschiebt sich beim An- und Abwählen nichts (Tom, 7.12.2026: „da springt alles rum“).
+     Gleich benannte Stufen: eine Stufenzeile für alle Spiele; sonst je Spiel seine Stufen. */
+  katKarte(k, b, chip, titel, gruppen) {
+    const alle = MT_SPIELE.filter(sp => sp.bereich === b);
+    const an = k.bereiche.includes(b);
+    const spielAn = sp => an && !k.ohne.includes(sp.id);
+    const spielChip = sp => chip('spiel', sp.id, spielAn(sp), this.esc(sp.titel.replace(/ · Sterne sammeln$/, '')), `${b}: ${sp.titel}`, b);
+    let inhalt;
+    if (!this.jeSpiel(alle)) {
+      inhalt = `<div class="mt-kat-zeile">${titel('Spiele')}<span class="mt-kat-chips">${alle.map(spielChip).join('')}</span></div>` +
+        gruppen(this.stufenListe(alle)).map(([g, liste]) => `<div class="mt-kat-zeile">${titel(g === 'Stufe' ? 'Stufen' : g)}
+          <span class="mt-kat-chips">${liste.map(st => chip('stufe', st.i, an && this.stufenVon(k, b).includes(st.i), this.esc(st.kurz), st.titel, b)).join('')}</span></div>`).join('');
+    } else {
+      inhalt = alle.map(sp => `<div class="mt-kat-spielblock">${spielChip(sp)}` +
+        gruppen(this.reihe(sp).map(i => ({ i, name: sp.stufen[i], titel: '' }))).map(([g, liste]) => `<div class="mt-kat-zeile">${g === 'Stufe' ? '' : titel(g)}
+          <span class="mt-kat-chips">${liste.map(st => chip('stufe', st.i, spielAn(sp) && this.stufenVon(k, b, sp).includes(st.i), this.esc(st.kurz), `${sp.titel}: ${st.titel}`, b, sp.id)).join('')}</span></div>`).join('') +
+        '</div>').join('');
+    }
+    return `<section class="mt-kat-karte${an ? ' an' : ''}">
+      <label class="mt-kat-kopf"><input type="checkbox" data-kat="bereich" value="${this.esc(b)}"${an ? ' checked' : ''}>${this.esc(b)}</label>
+      ${inhalt}</section>`;
   },
 
   /* ---------- Auswahl nach Lernpfad ----------
@@ -521,6 +518,7 @@ const Musiktrainer = {
      nichts Neues – eine Etappe an- oder abwählen setzt dieselbe Auswahl wie die Einzelwahl. */
   LP_ETAPPE: 6,
   lpAnsicht: localStorage.getItem('schooltool-mt-lernpfad') === 'an',
+  katZu: localStorage.getItem('schooltool-mt-auswahl-zu') === 'ja',
 
   lernpfad(bereich) {
     const spiele = MT_SPIELE.filter(sp => sp.bereich === bereich);
@@ -674,6 +672,11 @@ const Musiktrainer = {
       Classes.persist();
       return this.render();
     }
+    if (aktion === 'kat-klappe') {
+      this.katZu = !this.katZu;
+      localStorage.setItem('schooltool-mt-auswahl-zu', this.katZu ? 'ja' : 'nein');
+      return this.render();
+    }
     if (aktion === 'lp-ansicht') {
       this.lpAnsicht = !this.lpAnsicht;
       localStorage.setItem('schooltool-mt-lernpfad', this.lpAnsicht ? 'an' : 'aus');
@@ -762,15 +765,32 @@ const Musiktrainer = {
   /* Ein Häkchen bei Bereich, Spiel oder Stufe übernehmen */
   katSetzen(k, feld, an) {
     const kat = feld.dataset.kat, wert = feld.value;
-    if (kat === 'bereich') k.bereiche = an ? [...new Set([...k.bereiche, wert])] : k.bereiche.filter(x => x !== wert);
-    if (kat === 'spiel') k.ohne = an ? k.ohne.filter(x => x !== wert) : [...new Set([...k.ohne, wert])];
-    if (kat === 'stufe') {
-      const b = feld.dataset.bereich;
-      const sp = feld.dataset.spiel ? MT_SPIELE.find(x => x.id === feld.dataset.spiel) : null;
-      const alt = this.stufenVon(k, b, sp);
-      const schluessel = sp ? 'spiel:' + sp.id : b;
-      k.stufenJe = { ...k.stufenJe, [schluessel]: an ? [...new Set([...alt, Number(wert)])] : alt.filter(x => x !== Number(wert)) };
+    const b = kat === 'bereich' ? wert : feld.dataset.bereich;
+    const alle = MT_SPIELE.filter(sp => sp.bereich === b);
+    k.stufenJe = { ...(k.stufenJe || {}) };
+    // Ein Spiel ohne gewählte Stufen bekommt beim Anschalten wieder alle
+    const stufenAuffuellen = spiele => {
+      if (!this.jeSpiel(alle)) { if (!this.stufenVon(k, b).length) k.stufenJe[b] = [...new Set(alle.flatMap(sp => this.reihe(sp)))]; return; }
+      spiele.forEach(sp => { if (!this.stufenVon(k, b, sp).length) k.stufenJe['spiel:' + sp.id] = this.reihe(sp); });
+    };
+    if (kat === 'bereich') {
+      k.bereiche = an ? [...new Set([...k.bereiche, wert])] : k.bereiche.filter(x => x !== wert);
+      if (an) stufenAuffuellen(alle.filter(sp => !k.ohne.includes(sp.id)));
     }
+    if (kat === 'spiel') {
+      if (an && !k.bereiche.includes(b)) {
+        // Kategorie war aus: nur dieses Spiel an
+        k.bereiche = [...k.bereiche, b];
+        k.ohne = [...new Set([...k.ohne, ...alle.map(sp => sp.id)])];
+      }
+      k.ohne = an ? k.ohne.filter(x => x !== wert) : [...new Set([...k.ohne, wert])];
+      if (an) stufenAuffuellen(alle.filter(sp => sp.id === wert));
+      if (!an && alle.every(sp => k.ohne.includes(sp.id))) {
+        k.bereiche = k.bereiche.filter(x => x !== b);
+        k.ohne = k.ohne.filter(id => !alle.some(sp => sp.id === id));
+      }
+    }
+    if (kat === 'stufe') this.lpSetzen(k, b, [[feld.dataset.spiel || alle[0].id, Number(wert)]], an);
   },
 
   aenderung(e) {

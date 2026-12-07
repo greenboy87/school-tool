@@ -3231,6 +3231,22 @@ html.locked .live-anzeige { display: none; }
 .mt-treffer li button { margin-left: auto; }
 
 /* Stufenwahl: Überschriften für Bereich und Spiel, Beschriftung links überall gleich breit */
+/* Einzelwahl in festen Spalten: eine Karte je Kategorie, Inhalt immer gleich (nichts springt) */
+.mt-kat-karten { columns: 17rem; column-gap: .6rem; }
+.mt-kat-karte { break-inside: avoid; display: flex; flex-direction: column; gap: .3rem; margin: 0 0 .6rem;
+  padding: .5rem .6rem .6rem; border: 1px solid var(--border); border-radius: 10px; }
+.mt-kat-karte.an { border-color: var(--accent); }
+.mt-kat-karte:not(.an) .mt-kat-zeile, .mt-kat-karte:not(.an) .mt-kat-spielblock { opacity: .55; }
+.mt-kat-kopf { display: flex; align-items: center; gap: .4rem; font-size: .86rem; font-weight: 700; color: var(--text); cursor: pointer; }
+.mt-kat-karte .mt-kat-zeile { flex-direction: column; gap: .15rem; }
+.mt-kat-karte .mt-kat-zeile > .mt-kat-titel { margin: 0 0 0 -.3rem; padding: 0 .3rem; min-width: 0; font-size: .72rem; }
+.mt-kat-karte .mt-chip { font-size: .76rem; padding: .1rem .45rem; }
+.mt-kat-karte .mt-kat-chips { gap: .25rem; }
+.mt-kat-spielblock { display: flex; flex-direction: column; gap: .2rem; align-items: flex-start; }
+.mt-kat-spielblock + .mt-kat-spielblock { margin-top: .15rem; padding-top: .3rem; border-top: 1px dashed var(--border); }
+.mt-kat-spielblock .mt-kat-zeile { padding-left: .6rem; align-self: stretch; flex-direction: row; align-items: center; gap: .3rem; }
+.mt-kat-spielblock .mt-kat-zeile > .mt-kat-titel { min-width: 3.8rem; }
+.mt-kat-kurz { margin: 0; }
 .mt-kat-ueber { margin: .55rem 0 0; font-size: .8rem; font-weight: 700; color: var(--text); padding-top: .45rem; border-top: 1px solid var(--border); }
 .mt-kat-spiel { margin: .35rem 0 -.1rem; font-size: .74rem; font-weight: 600; color: var(--muted); padding-left: calc(5.6rem + .3rem); }
 .mt-kat-ueber + .mt-kat-spiel { margin-top: .15rem; }
