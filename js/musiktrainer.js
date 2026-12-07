@@ -907,7 +907,10 @@ const Musiktrainer = {
     const alt = (daten?.classes || []).find(c => c.id === cls.id && c.musiktrainer?.id)
       || (daten?.classes || []).find(c => (c.name || '').trim().toLowerCase() === (cls.name || '').trim().toLowerCase() && c.musiktrainer?.id);
     if (!alt) return null;
-    const schluessel = s => `${(s.first || '').trim().toLowerCase()}|${(s.last || '').trim().toLowerCase()}`;
+    // Namen vergleichen ohne Akzente und Schreibweise: „Mešanović“ kann je nach Quelle als š oder als s + Häkchen
+    // gespeichert sein (NFC/NFD) – sonst fände die Rettung das Kind nicht wieder
+    const glatt = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+    const schluessel = s => `${glatt(s.first)}|${glatt(s.last)}`;
     const zuordnung = [];
     cls.students.forEach(s => {
       const a = alt.students.find(x => x.id === s.id && x.mt) || alt.students.find(x => x.mt && schluessel(x) === schluessel(s));
