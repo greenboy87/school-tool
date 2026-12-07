@@ -710,15 +710,16 @@ const Stundenplan = {
      „Unterrichtsinhalte“ klicken und einfügen. Die Anwesenheit bleibt Handarbeit. */
   KLASSENBUCH: 'https://login.schulmanager-online.de/#/modules/classbook/enter/my/lesson/',
 
-  /* Sonderstunden („specialLesson“ im Abo) sind im Schulmanager Vertretungen:
-     ihre Seite heißt …?substitutionId=, nicht …?lessonId= – mit lessonId öffnet
-     sich für sie gar nichts */
+  /* Sonderstunden („specialLesson“ im Abo) und geänderte Stunden („changedLesson“,
+     im Schulmanager mit ⚡) sind dort Vertretungen: ihre Seite heißt
+     …?substitutionId=, nicht …?lessonId= – mit lessonId öffnet sich für sie gar
+     nichts (bis v471 blieb so am 04.12. die 3. Stunde 6 D_TEC leer) */
   klassenbuchAdresse(t) {
     return this.KLASSENBUCH + this.tagSchluessel(t.beginn) + '?' + this.klassenbuchFrage(t);
   },
 
   klassenbuchFrage(t) {
-    return (t.sonder ? 'substitutionId=' : 'lessonId=') + t.platz;
+    return (t.sonder || t.art === 'changedLesson' ? 'substitutionId=' : 'lessonId=') + t.platz;
   },
 
   /* Was ins Feld „Unterrichtsinhalte“ kommt: das Thema samt Zusatz, ohne

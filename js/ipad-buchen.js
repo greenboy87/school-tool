@@ -67,11 +67,18 @@ const IpadBuchen = {
       for (const x of kb.s) {
         // Die alte Seite markieren, um die neue zu erkennen – außer sie ist schon die richtige.
         // q: „lessonId=…“, bei Sonderstunden „substitutionId=…“ (ältere Aufträge nur p)
-        const ziel = '#/modules/classbook/enter/my/lesson/' + x.d + '?' + (x.q || 'lessonId=' + x.p);
-        const alt = document.querySelector('textarea.topic-textarea');
-        if (alt && location.hash !== ziel) alt.dataset.stalt = '1';
-        location.hash = ziel;
-        const feld = await suchen(() => { const f = document.querySelector('textarea.topic-textarea'); return f && !f.dataset.stalt ? f : null; });
+        const oeffnen = async q => {
+          const ziel = '#/modules/classbook/enter/my/lesson/' + x.d + '?' + q;
+          const alt = document.querySelector('textarea.topic-textarea');
+          if (alt && location.hash !== ziel) alt.dataset.stalt = '1';
+          location.hash = ziel;
+          return suchen(() => { const f = document.querySelector('textarea.topic-textarea'); return f && !f.dataset.stalt ? f : null; });
+        };
+        const q1 = x.q || 'lessonId=' + x.p;
+        let feld = await oeffnen(q1);
+        // Lädt die Seite nicht, ist es vielleicht die andere Art: geänderte und
+        // Sonderstunden führt der Schulmanager als Vertretung (substitutionId)
+        if (!feld) feld = await oeffnen(/^lessonId=/.test(q1) ? q1.replace('lessonId=', 'substitutionId=') : q1.replace('substitutionId=', 'lessonId='));
         const wer = (woche ? datum(x.d, 'short') + ' ' : '') + x.n;
         if (!feld) { bericht.push(`✗ ${wer}: Seite nicht geladen – bitte von Hand eintragen`); continue; }
         await warten(800);
