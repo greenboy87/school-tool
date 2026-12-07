@@ -3413,8 +3413,9 @@ dialog.mt-noten-dialog::backdrop { background: rgba(8, 4, 24, .55); }
 .plan-mehr > summary { list-style: none; cursor: pointer; padding: .3rem .7rem; border: 1px solid var(--border); border-radius: 8px; font-weight: 700; line-height: 1; }
 .plan-mehr > summary::-webkit-details-marker { display: none; }
 .plan-mehr-liste { position: absolute; z-index: 20; top: calc(100% + .3rem); left: 0; display: flex; flex-direction: column; align-items: stretch; gap: .35rem;
-  padding: .5rem; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.35); min-width: 13rem; }
-.plan-mehr-liste > * { text-align: left; }
+  padding: .5rem; background: var(--card-solid); border: 1px solid var(--card-border); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.35); min-width: 13rem; }
+.plan-mehr-liste > * { text-align: left; background: var(--card-solid); }
+.plan-mehr-liste > *:hover { background: var(--hover, var(--card-solid)); }
 .plan-tag-nav .plan-tagnotiz-plus { margin: 0; padding: .2rem .45rem; }
 .plan-tag-nav .plan-tagnotiz-plus .icon { margin: 0; }
 
