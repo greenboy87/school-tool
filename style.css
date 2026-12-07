@@ -3450,7 +3450,7 @@ dialog.mt-noten-dialog::backdrop { background: rgba(8, 4, 24, .55); }
 }
 
 /* Probenplan: Notizen in früheren Ständen (nur ansehen) */
-.proben-frueh-dialog { width: min(760px, 94vw); max-height: 86vh; overflow: auto; border: 1px solid var(--border); border-radius: 1rem; background: var(--card, var(--bg)); color: var(--text); padding: 1.1rem 1.3rem; }
+.proben-frueh-dialog { width: min(760px, 94vw); max-height: 86vh; overflow: auto; border: 1px solid var(--border); border-radius: 1rem; background: var(--card-solid, var(--bg)); box-shadow: var(--shadow); color: var(--text); padding: 1.1rem 1.3rem; }
 .proben-frueh-dialog::backdrop { background: rgba(0, 0, 0, .5); }
 .proben-frueh-dialog .frueh-stand { border-top: 1px solid var(--border); padding-top: .7rem; margin-top: .8rem; }
 .proben-frueh-dialog .frueh-stand h4 { margin: 0 0 .4rem; display: flex; gap: .6rem; align-items: baseline; flex-wrap: wrap; }
