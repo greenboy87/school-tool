@@ -266,6 +266,7 @@ const Stundenplan = {
       if (tagNotiz) { this.tagNotizBearbeiten(tagNotiz.dataset.tagnotiz); return; }
       // „KL“ im Wochenkopf: Übersicht aller KL-Stunden statt Tagesansicht
       if (e.target.closest('[data-kluebersicht]')) { this.klUebersicht(); return; }
+      if (e.target.closest('[data-zur-woche]')) { this.ansicht('woche'); return; }
       const tagKopf = e.target.closest('[data-tag]');
       if (tagKopf) { this.ansicht('heute', tagKopf.dataset.tag); return; }
       const schieben = e.target.closest('[data-verschieben]');
@@ -2954,7 +2955,8 @@ const Stundenplan = {
     const tagKopf = `<div class="plan-wochen-nav plan-tag-nav">
       <button type="button" class="small" data-tagnav="-1" ${davor ? '' : 'disabled'} aria-label="Tag zurück">‹</button>
       <button type="button" class="small" data-tagnav="1" ${danach ? '' : 'disabled'} aria-label="Tag vor">›</button>
-      <h3 class="plan-zwischen">${name ? name + ', ' : ''}${this.tagName(datum)}</h3>
+      <button type="button" class="small plan-ansicht-knopf" data-zur-woche title="Zur Woche dieses Tags (Taste W)">Woche</button>
+      <h3 class="plan-zwischen plan-nav-titel">${name ? name + ', ' : ''}${this.tagName(datum)}</h3>
       ${this.tagWahl ? '<button type="button" class="small" data-tag="" title="Zurück zum heutigen Tag (Taste H)">Heute</button>' : ''}
       ${this.tagNotiz(tag) ? '' : `<button type="button" class="small plan-tagnotiz-plus" data-tagnotiz="${tag}" title="Eintrag für den ganzen Tag (Bühnenaufbau, Schulfest …)" aria-label="Eintrag für den Tag">${Icons.raw('plus')}</button>`}
       ${kbTag ? `<button type="button" class="small" data-kbtag="${kbTag}" title="Alle Stunden ${kbTag === heute ? 'von heute' : 'dieses Tags'} ins Klassenbuch: Thema eintragen (nie die Notiz) und Anwesenheit bestätigen (geht erst ab Stundenbeginn) – im Schulmanager-Tab dann das Lesezeichen anklicken">${Icons.raw('book')}${kbTag === heute ? 'Heute alles eintragen' : 'Klassenbuch eintragen'}</button>` : ''}
@@ -2996,8 +2998,8 @@ const Stundenplan = {
     const nav = `<div class="plan-wochen-nav">
       <button type="button" class="small" data-woche="-1" ${zurueck ? '' : 'disabled'} aria-label="Woche zurück">‹</button>
       <button type="button" class="small" data-woche="1" ${vor ? '' : 'disabled'} aria-label="Woche vor">›</button>
-      <strong>${titel}</strong> <span class="hint">${mo.getDate()}.${mo.getMonth() + 1}. – ${fr.getDate()}.${fr.getMonth() + 1}.</span>
-      <button type="button" class="small" data-tag="" title="Heute als Tagesansicht (Taste H)">Heute</button>
+      <button type="button" class="small plan-ansicht-knopf" data-tag="" title="Heute als Tagesansicht (Taste H)">Heute</button>
+      <span class="plan-nav-titel"><strong>${titel}</strong> <span class="hint">${mo.getDate()}.${mo.getMonth() + 1}. – ${fr.getDate()}.${fr.getMonth() + 1}.</span></span>
       ${this.klassenbuchWocheStunden(this.tagSchluessel(mo)).length ? `<button type="button" class="small" data-kbwoche="${this.tagSchluessel(mo)}" title="Alle Stunden dieser Woche bis heute ins Klassenbuch: Thema eintragen (nie die Notiz) und Anwesenheit bestätigen – schon Eingetragenes bleibt, wie es ist. Im Schulmanager-Tab dann das Lesezeichen anklicken (ab v470 neu in die Leiste ziehen).">${Icons.raw('book')}Woche eintragen</button>` : ''}
       ${vorschauTage.length ? `<span class="plan-vorschau-hinweis" title="Noch nicht im Schulmanager-Abo – aus der Regelwoche. Entfall und Vertretung kommen, sobald das Abo die Woche enthält.">Vorschau</span>
       <button type="button" class="small" data-frei="${vorschauTage.join(',')}" title="Ferien oder Feiertage: an diesen Tagen keine Stunden vorsehen">${alleFrei ? 'Doch Unterricht' : 'Woche frei'}</button>` : ''}

@@ -3010,7 +3010,8 @@ dialog.plan-bild.mit-text img { max-height: calc(96vh - 3.6rem - 7em); }
 
 /* Wochenansicht: den Platz links und rechts nutzen – breitere Spalten brechen
    weniger um, die Kästchen werden dadurch niedriger */
-#tab-plan.plan-woche { max-width: 1800px; }
+/* Tag und Woche gleich breit: Kopf, Pfeile und Heute/Woche-Knopf stehen beim Umschalten an derselben Stelle (v478) */
+#tab-plan { max-width: 1800px; }
 /* Schmales Tablet: „Trainer“ nur als Symbol, sonst bricht die Leiste um */
 @media screen and (min-width: 721px) and (max-width: 900px) {
   .tab-link .icon { display: inline-block; margin: 0; }
@@ -3430,3 +3431,7 @@ dialog.mt-noten-dialog::backdrop { background: rgba(8, 4, 24, .55); }
 .plan-liste .plan-notiz::placeholder { opacity: .32; font-size: .85em; }
 .plan-nachmittag-knopf { margin-top: .5rem; opacity: .75; }
 .plan-nachmittag-knopf:hover { opacity: 1; }
+/* Heute/Woche-Knopf und Titel mit fester Breite: nichts hinter den Pfeilen springt (v478) */
+.plan-ansicht-knopf { min-width: 4.6rem; justify-content: center; }
+.plan-nav-titel { display: inline-block; min-width: 13.5rem; white-space: nowrap; }
+@media (max-width: 600px) { .plan-nav-titel { min-width: 0; } }
