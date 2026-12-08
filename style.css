@@ -3213,6 +3213,7 @@ html.locked .live-anzeige { display: none; }
 .live-stunde:hover { background: var(--hover); }
 .live-stunde + .live-stunde { margin-top: .3rem; }
 .live-wer { font-size: .98rem; }
+.live-wer .plan-klasse { min-height: 0; line-height: inherit; vertical-align: baseline; }
 .live-raum { color: var(--muted); }
 .live-raum.getauscht { color: var(--yellow); font-weight: 700; }
 .live-zeilen { display: flex; flex-direction: column; gap: .1rem; margin-top: .1rem; }

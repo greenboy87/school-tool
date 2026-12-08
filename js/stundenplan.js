@@ -2536,7 +2536,7 @@ const Stundenplan = {
      Ein kleiner Kasten rechts unten, in jedem Reiter: was gerade läuft (mit
      Restzeit und Balken) und was als Nächstes kommt (mit Countdown) – mit
      Raum, Thema, Notiz, Info, iPads, Start und Bildern. Ein Klick auf eine
-     Stunde öffnet den heutigen Tag im Plan. Frischt sich jede halbe Minute
+     Stunde öffnet den heutigen Tag im Plan, ein Klick auf die Klasse die Klasse. Frischt sich jede halbe Minute
      auf. Am KL-Freitag zählen die Kurzstunden und die Klassenleiterstunde.
      Einklappbar zu einem kleinen Knopf, gemerkt je Gerät. */
   LIVE_KEY: 'schooltool-plan-live',
@@ -2561,9 +2561,13 @@ const Stundenplan = {
     const key = this.buchSchluessel(t);
     const rec = (cls && (cls.stundenbuch || {})[key]) || {};
     const getauscht = this.raumGetauscht(t);
+    const klasse = this.klasseZu(t);
+    const kText = this.klassenText(t);
     const kopf = t.aufsicht
       ? `<strong>Aufsicht</strong>${t.ort ? ' ' + this.esc(t.ort) : ''}`
-      : `<strong>${this.esc(t.fach)} ${this.esc(this.klassenText(t))}</strong>` +
+      : `<strong>${this.esc(t.fach)} ${klasse && kText
+          ? `<button type="button" class="plan-klasse" data-klasse="${this.esc(klasse.id)}" title="Zur Klasse „${this.esc(klasse.name)}“">${this.esc(kText)}</button>`
+          : this.esc(kText)}</strong>` +
         (t.raum ? ` <span class="live-raum${getauscht ? ' getauscht' : ''}"${getauscht ? ` title="Sonst ${this.esc(getauscht)}"` : ''}>${this.esc(t.raum)}</span>` : '') +
         (t.sonder ? ' <span class="plan-marke sonder">Sonderstunde</span>' : '');
     const zeilen = [];
@@ -2614,6 +2618,8 @@ const Stundenplan = {
         if (bild) { this.bilderZeigen(bild.dataset.bilder.split(',')); return; }
         const datei = e.target.closest('[data-oeffnen]');
         if (datei) { Lessons.oeffnen(datei.dataset.oeffnen); return; }
+        const zurKlasse = e.target.closest('[data-klasse]');
+        if (zurKlasse) { this.klasseOeffnen(zurKlasse.dataset.klasse); return; }
         const stunde = e.target.closest('[data-livetag]');
         if (stunde) {
           document.querySelector('.tab-btn[data-tab="plan"]').click();
