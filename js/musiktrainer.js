@@ -594,6 +594,9 @@ const Musiktrainer = {
       const neu = new Set(k.bereiche.includes(bereich) ? this.stufenVon(k, bereich) : []);
       if (an && !k.bereiche.includes(bereich)) { k.bereiche = [...k.bereiche, bereich]; k.ohne = k.ohne.filter(id => !ids.includes(id)); }
       teile.forEach(([, i]) => (an ? neu.add(i) : neu.delete(i)));
+      // Anwählen schaltet auch die Spiele dieser Teile an – sonst blieben abgewählte Spiele aus, „Alle anwählen“
+      // tat nichts und „Alle abwählen“ kam nie (Tom, 8.12.2026)
+      if (an) k.ohne = k.ohne.filter(id => !teile.some(([tid]) => tid === id));
       k.stufenJe[bereich] = [...neu].sort((a, b) => a - b);
       if (!neu.size) bereichWeg();
       return;
@@ -642,15 +645,30 @@ const Musiktrainer = {
      kurz: ohne die Liste abgewählter Spiele (Überschrift am Beamer) */
   /* Nach einer Änderung an der Auswahl nur die Auswahl und die Tabelle neu zeichnen – nicht den ganzen
      Reiter: der stand sonst kurz auf „Lade Ergebnisse …“, wurde niedriger und die Seite ruckelte (Tom, 7.12.2026) */
+  /* Das Angetippte bleibt an seiner Stelle auf dem Bildschirm (Tom: „die Seite springt hoch und runter“,
+     8.12.2026: „an/aus-Knöpfe nicht versetzen, alles bleibt an seiner Stelle“). Merkt Ort und Merkmale des
+     Knopfs; die zurückgegebene Funktion scrollt nach dem Neuzeichnen so, dass er wieder dort steht.
+     Nur ein eindeutiger Treffer taugt als Anker; kein focus() – der Fokusrahmen sah aus wie „gewählt“. */
+  ankerMerken(anker) {
+    const attr = ['data-mt', 'data-sort', 'data-b', 'data-e', 'data-zeile', 'data-kat', 'value', 'data-bereich', 'data-spiel',
+      'data-mt-score', 'data-score-art', 'data-mt-option', 'data-filter'];
+    const sel = anker?.closest ? attr.filter(a => anker.hasAttribute(a))
+      .map(a => `[${a}="${CSS.escape(anker.getAttribute(a))}"]`).join('') : '';
+    if (!sel || !anker.isConnected) return () => {};
+    const oben = anker.getBoundingClientRect().top;
+    return (wurzel = document) => {
+      const treffer = wurzel.querySelectorAll(sel);
+      if (treffer.length !== 1) return;
+      const d = treffer[0].getBoundingClientRect().top - oben;
+      if (Math.abs(d) > 0.5) window.scrollBy(0, d);
+    };
+  },
+
   katNeu(anker) {
     const cls = this.klasse(), el = this.ansicht();
     const alt = el?.querySelector('.mt-kategorien');
     if (!cls?.musiktrainer || !alt) return this.render();
-    // Das Angetippte bleibt an seiner Stelle auf dem Bildschirm (Tom: „die Seite springt hoch und runter“)
-    const attr = ['data-mt', 'data-b', 'data-e', 'data-zeile', 'data-kat', 'value', 'data-bereich', 'data-spiel'];
-    const sel = anker?.closest ? attr.filter(a => anker.hasAttribute(a))
-      .map(a => `[${a}="${CSS.escape(anker.getAttribute(a))}"]`).join('') : '';
-    const obenVorher = sel ? anker.getBoundingClientRect().top : null;
+    const zurueck = this.ankerMerken(anker);
     // Die Tabelle darunter schrumpft beim Umwählen nicht (sonst rutscht die Seite, wenn kurz nichts gewählt ist)
     const ziel0 = document.getElementById('mt-auswertung');
     if (ziel0) ziel0.style.minHeight = `${Math.max(ziel0.offsetHeight, parseFloat(ziel0.style.minHeight) || 0)}px`;
@@ -662,12 +680,7 @@ const Musiktrainer = {
     const ziel = document.getElementById('mt-auswertung');
     if (ziel && this.ergebnis?.klasseId === cls.musiktrainer.id) { this.benotungSenden(cls); this.tabelle(cls, ziel); }
     else this.laden();
-    // Nur ein eindeutiger Treffer taugt als Anker; kein focus() – der Fokusrahmen sah aus wie „gewählt“
-    const treffer = sel ? neu.querySelectorAll(sel) : [];
-    if (treffer.length === 1 && obenVorher !== null) {
-      const d = treffer[0].getBoundingClientRect().top - obenVorher;
-      if (Math.abs(d) > 0.5) window.scrollBy(0, d);
-    }
+    zurueck(neu);
   },
 
   /* Sind alle Bereiche, Spiele und Stufen gewählt? (Dann wird „Alle Spiele zeigen“ zu „Keine Spiele zeigen“.) */
@@ -692,7 +705,17 @@ const Musiktrainer = {
     return `${teile.join(' + ') || k.bereiche.join(' + ')}${ohne.length && !kurz ? ` (ohne ${ohne.join(', ')})` : ''}`;
   },
 
+  // Umschalter, nach denen neu gezeichnet wird: Der Knopf bleibt, wo er war
+  HALTEN: ['leere-spalten', 'lp-ansicht', 'kat-klappe', 'kat-zurueck', 'lp-etappe', 'lp-bereich'],
+
   async klick(e) {
+    const k = e.target.closest?.('[data-sort], [data-mt]');
+    const zurueck = k && (k.dataset.sort || this.HALTEN.includes(k.dataset.mt)) ? this.ankerMerken(k) : null;
+    await this.klickInnen(e);
+    zurueck?.();
+  },
+
+  async klickInnen(e) {
     const kopf = e.target.closest('[data-sort]');
     if (kopf) {
       // Spaltenkopf: nach dieser Spalte sortieren, nochmal geklickt andersherum
@@ -892,7 +915,14 @@ const Musiktrainer = {
     if (kat === 'stufe') this.lpSetzen(k, b, [[feld.dataset.spiel || alle[0].id, Number(wert)]], an);
   },
 
-  aenderung(e) {
+  async aenderung(e) {
+    if (e.target.dataset.kat) return this.aenderungInnen(e);
+    const zurueck = this.ankerMerken(e.target);
+    await this.aenderungInnen(e);
+    zurueck();
+  },
+
+  aenderungInnen(e) {
     const cls = this.klasse();
     if (e.target.dataset.kat) {
       // Bereich, Spiel oder Stufe an- oder abwählen; Spiele und Stufen hängen an den Bereichen
