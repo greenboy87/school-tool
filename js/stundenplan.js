@@ -59,6 +59,26 @@ const Stundenplan = {
   ],
   RAEUME_TAGE: 120,
 
+  /* Hallenplan Sport, mittwochs (Toms Spalte GT im Belegungsplan 2026/27):
+     TH1/TH2 = Turnhalle 1/2, SH = Schwimmhalle. Das Abo kennt die Halle
+     nicht; an diesen Tagen setzt das Tool sie bei Sportstunden als Raum. */
+  HALLEN: {
+    '2026-09-16': 'TH2', '2026-09-23': 'TH2', '2026-09-30': 'TH2',
+    '2026-10-07': 'SH', '2026-10-14': 'SH', '2026-10-21': 'SH',
+    '2026-10-28': 'TH1', '2026-11-11': 'TH1', '2026-11-25': 'TH1',
+    '2026-12-02': 'TH2', '2026-12-09': 'TH2', '2026-12-16': 'TH2',
+    '2026-12-23': 'SH', '2027-01-13': 'SH', '2027-01-20': 'SH',
+    '2027-01-27': 'TH1', '2027-02-03': 'TH1', '2027-02-17': 'TH1',
+  },
+
+  /* Setzt die Halle als Raum (Abo-Raum bleibt in raumAbo) */
+  halleSetzen(t) {
+    if (!t || t.aufsicht || !/^s[mwp]?$|^sport/i.test(t.fach || '')) return t;
+    const halle = this.HALLEN[this.tagSchluessel(t.beginn)];
+    if (halle) { t.raumAbo = t.raum; t.raum = halle; t.halle = true; }
+    return t;
+  },
+
   termine: [],
   geholt: 0,
   fehler: '',
@@ -432,7 +452,7 @@ const Stundenplan = {
       cur[name] = z.slice(i + 1)
         .replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1').replace(/​/g, '');
     }
-    return roh.map(r => this.termin(r)).filter(Boolean).sort((a, b) => a.beginn - b.beginn);
+    return roh.map(r => this.halleSetzen(this.termin(r))).filter(Boolean).sort((a, b) => a.beginn - b.beginn);
   },
 
   datum(s) {
@@ -476,7 +496,7 @@ const Stundenplan = {
   raeumeMerken() {
     const liste = this.raeume();
     for (const t of this.termine) {
-      if (t.entfaellt || t.aufsicht || !t.raum || !t.platz || t.sonder) continue;
+      if (t.entfaellt || t.aufsicht || !t.raum || !t.platz || t.sonder || t.halle) continue;
       (liste[t.platz] = liste[t.platz] || {})[this.tagSchluessel(t.beginn)] = t.raum;
     }
     const grenze = this.tagSchluessel(new Date(Date.now() - this.RAEUME_TAGE * 864e5));
@@ -504,7 +524,7 @@ const Stundenplan = {
   },
 
   raumGetauscht(t) {
-    if (t.entfaellt || t.aufsicht || !t.raum || t.vorschau) return '';
+    if (t.entfaellt || t.aufsicht || !t.raum || t.vorschau || t.halle) return '';
     const ueblich = this.ueblicherRaum(t.platz);
     return ueblich && ueblich !== t.raum ? ueblich : '';
   },
@@ -1254,7 +1274,7 @@ const Stundenplan = {
       const p = plaetze[t.platz] || (plaetze[t.platz] = {});
       Object.assign(p, { wt: t.beginn.getDay(), z: this.uhr(t.beginn), e: this.uhr(t.ende), f: t.fach,
         k: t.klassen.join(','), a: t.aufsicht ? 1 : 0, o: t.ort || '', zuletzt: this.tagSchluessel(t.beginn) });
-      if (!t.entfaellt && t.raum) p.r = t.raum;
+      if (!t.entfaellt && t.raum) p.r = t.halle ? t.raumAbo : t.raum;
     }
     /* Plätze, die in der letzten Abo-Woche nicht mehr vorkommen, sind aus dem Plan –
        außer der Tag war frei: Am Buß- und Bettag fehlen alle Mittwochsstunden, deshalb
@@ -1296,12 +1316,12 @@ const Stundenplan = {
       if (wt === 0 || wt === 6 || this.istFrei(tag)) continue;
       for (const [platz, p] of Object.entries(plaetze)) {
         if (p.wt !== wt) continue;
-        liste.push({
+        liste.push(this.halleSetzen({
           uid: '', art: p.a ? 'supervision' : 'regularLesson', platz,
           beginn: new Date(tag + 'T' + p.z), ende: new Date(tag + 'T' + p.e),
           titel: p.a ? 'Aufsicht: ' + (p.o || '') : '', fach: p.f, klassen: p.k ? p.k.split(',') : [],
           raum: p.r || '', entfaellt: false, aufsicht: !!p.a, sonder: false, ort: p.o || '', vorschau: true,
-        });
+        }));
       }
     }
     return liste.sort((a, b) => a.beginn - b.beginn);
