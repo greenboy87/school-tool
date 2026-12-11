@@ -57,7 +57,7 @@ Daneben „Nach Lernpfad wählen“ (`lernpfadHtml`, Etappen wie `music-trainer/
 „Auswahl einklappen“ (`katZu`, zeigt nur eine Zeile mit der Auswahl).
 
 ## Vollbild auf dem zweiten Bildschirm (`js/bildschirm.js`, Tom 11.12.2026)
-Knopf oben (zwei Bildschirme, nur Chrome/Edge): Ist er an, gehen alle Vollbild-Ansichten auf den anderen Bildschirm
+Knopf nur IM Vollbild oben mittig (`.bs-wechsel`, nur Chrome/Edge, Tom): schiebt das Vollbild auf den anderen Bildschirm und zurück; gemerkt, das nächste Vollbild öffnet dort
 (`Element.prototype.requestFullscreen` bekommt `screen`, Window Management API). Eingebunden in `index.html` und
 `ampel.html`; neue Vollbilder brauchen nichts Eigenes. Beamer-Ansicht „Notenschlüssel am Beamer“ passt sich per
 `zoom` auf eine Seite ein (`beamerAnpassen`).
