@@ -2,9 +2,8 @@
    bleibt bei mir am MacBook“).
    In JEDER Vollbild-Ansicht steht oben mittig ein Knopf „Auf den Beamer“ (nur dort, Tom). Er öffnet ein eigenes
    Fenster auf dem anderen Bildschirm, das eine Live-Kopie der Vollbild-Ansicht zeigt (passend skaliert).
-   Esc am MacBook beendet das Vollbild – der Beamer behält das letzte Bild („eingefroren“), das School-Tool ist am
-   MacBook wieder normal bedienbar. Solange das Beamer-Fenster offen ist, geht jedes weitere Vollbild automatisch
-   dorthin. Die Kopie ist nur ein Bild: Bedient wird am MacBook.
+   Esc am MacBook beendet das Vollbild und schließt das Beamer-Fenster gleich mit (Tom friert vorher den Beamer
+   selbst ein). Die Kopie ist nur ein Bild: Bedient wird am MacBook.
    Nur Chrome/Edge (Window Management API, fragt einmal um Erlaubnis); sonst gibt es keinen Knopf. */
 const Bildschirm = {
   details: null,
@@ -47,8 +46,8 @@ const Bildschirm = {
     const ort = voll === document.documentElement ? document.body : voll;
     if (b.parentElement !== ort) ort.appendChild(b);
     const zeigt = this.offen() && this.quelle === voll;
-    b.innerHTML = `${typeof Icons !== 'undefined' ? Icons.raw('zweiterBildschirm') : ''}<span>${zeigt ? 'Läuft auf dem Beamer · Esc: Bild bleibt dort stehen' : 'Auf den Beamer'}</span>`;
-    b.title = zeigt ? 'Mit Esc kommst du zurück ins School-Tool, der Beamer zeigt weiter das letzte Bild'
+    b.innerHTML = `${typeof Icons !== 'undefined' ? Icons.raw('zweiterBildschirm') : ''}<span>${zeigt ? 'Läuft auf dem Beamer · Esc schließt es' : 'Auf den Beamer'}</span>`;
+    b.title = zeigt ? 'Esc beendet das Vollbild und schließt das Fenster auf dem Beamer'
       : 'Diese Ansicht in einem eigenen Fenster auf dem Beamer zeigen (Beamer als erweiterter Bildschirm)';
     b.classList.toggle('an', zeigt);
     this.beobachter?.disconnect();
@@ -102,6 +101,7 @@ const Bildschirm = {
       if (d.fullscreenElement) d.exitFullscreen(); else d.documentElement.requestFullscreen().catch(() => {});
     });
     f.addEventListener('resize', () => this.einpassen());
+    d.addEventListener('keydown', e => { if (e.key === 'Escape') this.schliessen(); });
     // Versuch, gleich Vollbild zu werden (klappt nur, wo der Browser es ohne Klick im Fenster erlaubt)
     try { d.documentElement.requestFullscreen?.().catch(() => {}); } catch { /* dann Doppelklick */ }
   },
@@ -171,6 +171,12 @@ const Bildschirm = {
     s.style.transform = `translate(${(f.innerWidth - w * k) / 2}px, ${(f.innerHeight - h * k) / 2}px) scale(${k})`;
   },
 
+  schliessen() {
+    this.stoppen();
+    try { this.fenster?.close(); } catch { /* schon zu */ }
+    this.fenster = null;
+  },
+
   stoppen() {
     this.spiegelBeob?.disconnect();
     clearInterval(this.takt);
@@ -184,6 +190,9 @@ if (Bildschirm.geht) {
     const voll = document.fullscreenElement;
     // Beamer-Fenster offen: jedes neue Vollbild geht gleich dorthin
     if (voll && Bildschirm.offen() && Bildschirm.quelle !== voll) Bildschirm.spiegeln(voll);
+    // Esc am MacBook: Beamer-Fenster gleich zu (Tom, 11.12.2026: „brauch es nur kurz, dann Freeze am Beamer –
+    // sonst muss ich am Beamer das Fensterende suchen“)
+    if (!voll && Bildschirm.offen()) Bildschirm.schliessen();
     Bildschirm.knopf();
   });
 }

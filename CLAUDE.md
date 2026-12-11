@@ -59,6 +59,5 @@ Daneben „Nach Lernpfad wählen“ (`lernpfadHtml`, Etappen wie `music-trainer/
 ## Beamer-Fenster (`js/bildschirm.js`, Tom 11.12.2026)
 Knopf „Auf den Beamer“ nur IM Vollbild oben mittig (`.bs-wechsel`, nur Chrome/Edge – Window Management API): öffnet
 ein eigenes Fenster auf dem anderen Bildschirm mit einer Live-Kopie der Vollbild-Ansicht (cloneNode, skaliert).
-Esc am MacBook friert den Beamer auf dem letzten Bild ein, das School-Tool bleibt am MacBook bedienbar. Offenes
-Beamer-Fenster übernimmt jedes neue Vollbild automatisch. Eingebunden in `index.html` und `ampel.html`.
+Esc am MacBook (oder im Beamer-Fenster) schließt das Beamer-Fenster gleich mit – Tom friert vorher den Beamer selbst ein. Eingebunden in `index.html` und `ampel.html`.
 Beamer-Ansicht „Notenschlüssel am Beamer“ passt sich per `zoom` auf eine Seite ein (`beamerAnpassen`).
