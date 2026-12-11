@@ -556,7 +556,13 @@ const Musiktrainer = {
       const normal = spiele.filter(sp => !sp.id.startsWith('rhythmus-pruefung'));
       levels = normal.flatMap((sp, nr) => this.reihe(sp).map((i, platz, r) => ({ l: stufenLevel(sp)[platz], anteil: platz / r.length, nr })))
         .sort((a, b) => a.anteil - b.anteil || a.nr - b.nr).map(x => x.l);
-      if (bereich === 'Rhythmus') levels.push(...seite(finde('rhythmus-pruefung'), 'Prüfungen'));
+      // Prüfungen = Sterne sammeln und die Endnote der Prüfung (rhythmus-pruefung-note). Die Endnote fehlte hier:
+      // Sie blieb dann gewählt, obwohl alle Rhythmus-Etappen ab waren (Tom, 11.12.2026: „wieso ist die Rhythmusprüfung dabei?“)
+      if (bereich === 'Rhythmus') {
+        const pr = seite(finde('rhythmus-pruefung'), 'Prüfungen'), note = finde('rhythmus-pruefung-note');
+        if (pr[0] && note) pr[0].teile.push(...this.reihe(note).map(i => [note.id, i]));
+        levels.push(...pr);
+      }
     }
     // Etappen wie bei den Kindern
     const nurSpiele = levels.every(l => l.gruppe);
