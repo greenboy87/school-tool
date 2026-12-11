@@ -19,6 +19,7 @@ const Icons = {
     mic:       '<rect x="9" y="2" width="6" height="11" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1"/><path d="M12 18v4"/>',
     stop:      '<rect x="5" y="5" width="14" height="14" rx="2"/>',
     play:      '<path d="M6 3.5 20 12 6 20.5z"/>',
+    zweiterBildschirm: '<rect x="1.5" y="7" width="8" height="6" rx="1"/><path d="M5.5 13v2.5M3.5 15.5h4"/><rect x="12.5" y="4" width="10" height="8" rx="1"/><path d="M17.5 12v3.5M15 15.5h5"/><path d="M8 4.5h5.5m-2-2 2 2-2 2"/>',
     window:    '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/>',
     pip:       '<rect x="3" y="4" width="18" height="16" rx="2"/><rect x="12" y="12" width="7" height="6" rx="1"/>',
     users:     '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/>',

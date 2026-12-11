@@ -55,3 +55,9 @@ mit „x von y Levels“; Antippen der Kopfzeile klappt nur auf (`katOffen`, loc
 damit beim Antippen nichts springt (Tom, 7.12.2026). „Alle Spiele zeigen“ wird bei voller Auswahl zu „Keine Spiele zeigen“ (`allesGewaehlt`).
 Daneben „Nach Lernpfad wählen“ (`lernpfadHtml`, Etappen wie `music-trainer/js/lernpfad.js`) und
 „Auswahl einklappen“ (`katZu`, zeigt nur eine Zeile mit der Auswahl).
+
+## Vollbild auf dem zweiten Bildschirm (`js/bildschirm.js`, Tom 11.12.2026)
+Knopf oben (zwei Bildschirme, nur Chrome/Edge): Ist er an, gehen alle Vollbild-Ansichten auf den anderen Bildschirm
+(`Element.prototype.requestFullscreen` bekommt `screen`, Window Management API). Eingebunden in `index.html` und
+`ampel.html`; neue Vollbilder brauchen nichts Eigenes. Beamer-Ansicht „Notenschlüssel am Beamer“ passt sich per
+`zoom` auf eine Seite ein (`beamerAnpassen`).

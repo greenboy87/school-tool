@@ -2294,6 +2294,17 @@ const Musiktrainer = {
       <div class="mt-beamer-fuss">
         <label><input type="checkbox" class="mt-spiegel-an" ${spiegelAn ? 'checked' : ''}> Notenspiegel zeigen</label>
       </div>`;
+    // Alles auf eine Beamer-Seite (Tom, 11.12.2026): lange Aufgabenliste zweispaltig, dann so weit verkleinern,
+    // dass nichts mehr scrollt – nach dem Wechsel ins Vollbild noch einmal (beamerAnpassen)
+    const liste = b.querySelector('.mt-zaehlt');
+    if (liste) liste.classList.toggle('zweispaltig', spiele.length > 8);
+    const inhalt = b.querySelector('.mt-klasse');
+    this.beamerAnpassen = () => {
+      inhalt.style.zoom = '';
+      let z = 1;
+      while (z > 0.4 && b.scrollHeight > b.clientHeight + 1) { z -= 0.03; inhalt.style.zoom = z; }
+    };
+    this.beamerAnpassen();
   },
 
   /* Alle Namen mit Benutzernamen zum Abschreiben; das Passwort einmal groß */
