@@ -1251,13 +1251,13 @@ const Stundenplan = {
       const k = this.buchSchluessel(t);
       const r = buch[k];
       if (cls.ohne && rec.k && this.klassenText(t) !== rec.k) return false;
-      return k > key && t.ende > new Date() && !(r && (r.m || r.s || r.i || r.p));
+      return k > key && t.ende > new Date() && !(r && (r.m || r.s || r.i));
     });
     if (!ziel) { alert('Keine freie Stunde dieser Klasse mehr im Plan.'); return; }
     this.merken('Verschieben auf die nächste Stunde');
     const k = this.buchSchluessel(ziel);
     const neu = buch[k] || (buch[k] = {});
-    for (const feld of ['th', 'm', 'g', 's', 'i', 'p', 'bi']) if (rec[feld] !== undefined) { neu[feld] = rec[feld]; delete rec[feld]; }
+    for (const feld of ['th', 'm', 'g', 's', 'i', 'bi']) if (rec[feld] !== undefined) { neu[feld] = rec[feld]; delete rec[feld]; }
     if (!Object.keys(rec).length) delete buch[key];
     Classes.persist();
     this.render();
@@ -1963,7 +1963,6 @@ const Stundenplan = {
       if (stand) rec.s = stand; else delete rec.s;
       const info = infoFeld.value.trim().slice(0, 200);
       if (info) rec.i = info; else delete rec.i;
-      delete rec.p;                                // früherer iPad-Merker, entfällt
       for (const b of bilder) if (!b.id) {
         b.id = 'plan-' + Store.uid();
         Store.putFoto(b.id, new File([b.blob], 'Stundenbild.jpg', { type: b.blob.type || 'image/jpeg' }))
@@ -2117,9 +2116,10 @@ const Stundenplan = {
     if (t.entfaellt) {
       // Entfallen, aber schon von Hand geplant: zeigen und verschieben lassen
       const rec = cls && (cls.stundenbuch || {})[key];
-      if (!rec || !(rec.m || rec.s || rec.i || rec.p)) return '';
-      const geplant = [rec.m && rec.th ? (rec.th.map(x => x.w).join(' · ') || 'kein Thema') : '', rec.s, rec.i,
-        rec.p ? 'iPads (Buchung im Schulmanager prüfen!)' : ''].filter(Boolean).join(' – ');
+      // rec.p ist seit v475 die Stunden-ID fürs Klassenbuch, kein Geplantes mehr
+      if (!rec || !(rec.m || rec.s || rec.i)) return '';
+      const geplant = [rec.m && rec.th ? (rec.th.map(x => x.w).join(' · ') || 'kein Thema') : '', rec.s, rec.i]
+        .filter(Boolean).join(' – ');
       return `<span class="plan-thema"><span class="plan-geplant" title="War für diese Stunde geplant">geplant: ${this.esc(geplant)}</span>` +
         `<button type="button" class="small" data-verschieben="${this.esc(cls.id + '|' + key)}" title="Auf die nächste Stunde der Klasse legen, die noch nichts Eigenes hat">→ nächste Stunde</button></span>`;
     }
