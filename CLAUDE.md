@@ -56,8 +56,9 @@ damit beim Antippen nichts springt (Tom, 7.12.2026). „Alle Spiele zeigen“ wi
 Daneben „Nach Lernpfad wählen“ (`lernpfadHtml`, Etappen wie `music-trainer/js/lernpfad.js`) und
 „Auswahl einklappen“ (`katZu`, zeigt nur eine Zeile mit der Auswahl).
 
-## Vollbild auf dem zweiten Bildschirm (`js/bildschirm.js`, Tom 11.12.2026)
-Knopf nur IM Vollbild oben mittig (`.bs-wechsel`, nur Chrome/Edge, Tom): schiebt das Vollbild auf den anderen Bildschirm und zurück; gemerkt, das nächste Vollbild öffnet dort
-(`Element.prototype.requestFullscreen` bekommt `screen`, Window Management API). Eingebunden in `index.html` und
-`ampel.html`; neue Vollbilder brauchen nichts Eigenes. Beamer-Ansicht „Notenschlüssel am Beamer“ passt sich per
-`zoom` auf eine Seite ein (`beamerAnpassen`).
+## Beamer-Fenster (`js/bildschirm.js`, Tom 11.12.2026)
+Knopf „Auf den Beamer“ nur IM Vollbild oben mittig (`.bs-wechsel`, nur Chrome/Edge – Window Management API): öffnet
+ein eigenes Fenster auf dem anderen Bildschirm mit einer Live-Kopie der Vollbild-Ansicht (cloneNode, skaliert).
+Esc am MacBook friert den Beamer auf dem letzten Bild ein, das School-Tool bleibt am MacBook bedienbar. Offenes
+Beamer-Fenster übernimmt jedes neue Vollbild automatisch. Eingebunden in `index.html` und `ampel.html`.
+Beamer-Ansicht „Notenschlüssel am Beamer“ passt sich per `zoom` auf eine Seite ein (`beamerAnpassen`).

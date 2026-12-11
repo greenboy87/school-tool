@@ -402,6 +402,7 @@ input[type="checkbox"] { accent-color: var(--accent); }
   border: 1px solid var(--border); background: var(--card-solid, #1d1838); color: var(--text); font: 600 .85rem system-ui, sans-serif;
   opacity: .85; cursor: pointer; transition: opacity .2s; box-shadow: 0 4px 16px rgba(0,0,0,.35); }
 .bs-wechsel:hover, .bs-wechsel:focus-visible { opacity: 1; }
+.bs-wechsel.an { border-color: var(--accent); color: var(--accent-soft); }
 .bs-wechsel .icon, .bs-wechsel svg { width: 1.2rem; height: 1.2rem; margin: 0; }
 
 /* ----- Eingeklappte Erklärtexte ----- */
