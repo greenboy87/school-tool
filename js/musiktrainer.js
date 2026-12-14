@@ -1718,6 +1718,23 @@ const Musiktrainer = {
     const doppelt = s => zeilen.filter(z => z.s.first === s.first).length > 1;
     const name = s => (vornamen ? (doppelt(s) && s.last ? `${s.first} ${s.last[0]}.` : s.first) : s.mt.name);
     const { oben, unten } = this.kopf(auswahl);
+    // Einfache Ansicht (Tom, 14.12.2026): oben nur die gewerteten Spiele, je Kind die Endnote und wie viele gezählt haben
+    const einfach = localStorage.getItem('schooltool-mt-sb-einfach') === 'an';
+    const gesamtKopf = { note: 'Note', sterne: 'Sterne', prozent: 'Ø %', richtige: 'Richtige', punkte: 'Punkte' }[modus];
+    const tabelleHtml = einfach ? `
+      <p class="mt-sb-spiele">${auswahl.map(a => `<span>${this.esc(a.spiel.bereich)}: <b>${this.esc(a.spiel.titel.replace(/ · Sterne sammeln$/, ''))}</b> ${this.esc(a.spiel.stufen[a.stufe] || '')}</span>`).join('')}</p>
+      <div class="mt-tabelle-rahmen">
+      <table class="mt-tabelle mt-notentabelle mt-scoreboard mt-sb-einfach">
+        <thead><tr><th>Platz</th><th>Name</th><th>Gespielt</th><th class="mt-gesamtkopf">${gesamtKopf}</th></tr></thead>
+        <tbody>
+          ${reihen.map(z => `<tr>
+            <td class="mt-platz">${z.platz}</td><td class="mt-sb-name">${this.esc(name(z.s))}</td>
+            <td class="mt-sb-zahl">${z.gespielt}/${auswahl.length}</td>
+            <td>${z.gesamt.html}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+      </div>` : null;
     b.innerHTML = `
       <div class="mt-beamer-kopf">
         <div>
@@ -1735,7 +1752,7 @@ const Musiktrainer = {
         </span>
         <button class="mt-beamer-zu" title="Schließen (Esc)">${Icons.raw('x')}</button>
       </div>
-      <div class="mt-tabelle-rahmen">
+      ${tabelleHtml || `<div class="mt-tabelle-rahmen">
       <table class="mt-tabelle mt-notentabelle mt-scoreboard">
         <thead>
           <tr><th rowspan="2">Platz</th><th rowspan="2">Name</th>${oben}
@@ -1750,8 +1767,9 @@ const Musiktrainer = {
           </tr>`).join('')}
         </tbody>
       </table>
-      </div>
+      </div>`}
       <div class="mt-beamer-fuss">
+        <label><input type="checkbox" class="mt-sb-einfach-an" ${einfach ? 'checked' : ''}> Einfach (nur Endnote)</label>
         <span class="mt-sb-anzeige">Anzeige
           ${[['note', 'Noten'], ['sterne', 'Sterne'], ['prozent', 'Prozent richtig'], ['richtige', 'Richtige'], ['punkte', 'Punkte']]
             .map(([v, t]) => `<button type="button" class="small${modus === v ? ' primary' : ''}" data-sb-anzeige="${v}">${t}</button>`).join('')}
@@ -2129,6 +2147,10 @@ const Musiktrainer = {
         else if (e.target.closest('[data-blaettern]')) this.qrBlaettern(+e.target.closest('[data-blaettern]').dataset.blaettern);
       });
       b.addEventListener('change', e => {
+        if (e.target.matches('.mt-sb-einfach-an')) {
+          localStorage.setItem('schooltool-mt-sb-einfach', e.target.checked ? 'an' : 'aus');
+          return this.scoreboardZeigen(this.klasse());
+        }
         if (e.target.matches('.mt-sb-namen')) {
           localStorage.setItem('schooltool-mt-scoreboard-namen', e.target.checked ? 'vornamen' : 'benutzer');
           return this.scoreboardZeigen(this.klasse());
