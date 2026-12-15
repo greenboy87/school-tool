@@ -74,6 +74,8 @@ const MT_SPIELE = (() => {
     // Groove + Fill: Trainer „Sterne sammeln“ je Fill (Stufe 0–7 = Fill 1–8) und Hör-Quiz
     { id: 'groove-fill', bereich: 'Drums', titel: 'Groove + Fill · Sterne sammeln', stufen: ['1 2+ 3 4+', '1+ 2 3+ 4+', '1 2+ 3+ 4+', '1+ 2+ 3 4'].flatMap(r => [`${r} · Snare`, `${r} · Toms`]) },
     { id: 'fill-hoeren', bereich: 'Drums', titel: 'Welcher Fill?', stufen: ['Nur Snare', 'Snare und Toms', 'Alle Fills'] },
+    // End of Beginning (Tiny Band, Klasse 8; im music-trainer nur mit Anmeldung): Drumstimme mitspielen
+    { id: 'end-of-beginning', bereich: 'Drums', titel: 'End of Beginning · Sterne sammeln', stufen: ['Groove 4× · Tempo 60', 'Vers · Tempo 60', 'Ganzer Song · Tempo 60', 'Ganzer Song · Tempo 80'] },
   ];
 })();
 
@@ -547,10 +549,10 @@ const Musiktrainer = {
     let levels;
     if (bereich === 'Piano') levels = spiele.flatMap(sp => seite(sp));
     else if (bereich === 'Drums') {
-      const eigen = ['drumgrooves', 'groove-hoeren', 'groove-fill', 'fill-hoeren', 'drumgrooves-2'];
+      const eigen = ['drumgrooves', 'groove-hoeren', 'groove-fill', 'fill-hoeren', 'drumgrooves-2', 'end-of-beginning'];
       const sl = id => (finde(id) ? stufenLevel(finde(id)) : []);
       levels = [...seite(finde('drumgrooves')), ...sl('groove-hoeren'), ...seite(finde('groove-fill')), ...sl('fill-hoeren'),
-        ...seite(finde('drumgrooves-2')), ...spiele.filter(sp => !eigen.includes(sp.id)).flatMap(stufenLevel)];
+        ...seite(finde('drumgrooves-2')), ...seite(finde('end-of-beginning')), ...spiele.filter(sp => !eigen.includes(sp.id)).flatMap(stufenLevel)];
     } else {
       // verzahnt: nach Anteil im Spiel, bei Gleichstand in der Reihenfolge der Spiele
       const normal = spiele.filter(sp => !sp.id.startsWith('rhythmus-pruefung'));
