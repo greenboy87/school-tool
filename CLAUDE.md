@@ -67,3 +67,9 @@ Beamer-Ansicht „Notenschlüssel am Beamer“ passt sich per `zoom` auf eine Se
   `fortsetzen()` geht jetzt auch für Tiny Band; ohne Merkzettel: Song aus `meta.projekt`, Weg B wenn `zuordnung` Bands/Instrumente hat.
 - Weg B: Knopf „Bands bearbeiten“ (`TinyBandLehrer.bearbeiten`) macht aus den Live-Bands eine `einteilung` wie bei Weg A →
   Matrix (umbenennen, umhängen, Instrument, „+ Band“). Ab dann nehmen Senden/Übernehmen/Beamer die Einteilung.
+
+## Nur ein School-Tool-Tab bei iPad-Buchungen (Tom, 15.12.2026)
+Das Lesezeichen springt im Schulmanager-Tab zurück ins School-Tool (`#plan&ipads=…`). Startet ein Tab mit diesem Anker,
+fragt er per `BroadcastChannel('school-tool-tabs')` (Ende von `js/ipad-buchen.js`), ob ein entsperrter Tab offen ist.
+Wenn ja: Anker dorthin (`location.hash`), selbst `location.replace('uebergeben.html')` (Seite ohne School-Tool-Code,
+versucht `window.close()`). Sonst nach 0,6 s wie bisher. `Stundenplan` wartet, solange `IpadBuchen.uebergibt` gilt.

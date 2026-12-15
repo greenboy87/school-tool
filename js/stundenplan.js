@@ -336,7 +336,7 @@ const Stundenplan = {
     this.ausCacheLaden();
     // iPad-Buchungen, die das Lesezeichen aus dem Schulmanager mitbringt
     const buchungenLesen = () => {
-      if (!/(?:^|[#&])ipads=/.test(location.hash) || typeof IpadBuchen === 'undefined') return;
+      if (!/(?:^|[#&])ipads=/.test(location.hash) || typeof IpadBuchen === 'undefined' || IpadBuchen.uebergibt) return;
       const n = IpadBuchen.ankerLesen();
       this.ipadMeldung = n ? `${n} iPad-Buchung${n === 1 ? '' : 'en'} übernommen` : 'Keine eigenen iPad-Buchungen gefunden';
       this.render();

@@ -372,3 +372,54 @@ const IpadBuchen = {
     return { ids: x.b[tag + '.' + nr] || [], stand: x.stand };
   },
 };
+
+/* ---------- Nur EIN School-Tool-Tab (Tom, 15.12.2026) ----------
+   Das Lesezeichen springt im Schulmanager-Tab zurück ins School-Tool – dann waren
+   zwei School-Tool-Tabs offen und kamen sich beim Speichern und im Sync in die
+   Quere. Jetzt fragt ein Tab, der mit Buchungen im Anker (#…ipads=…) startet,
+   zuerst über einen BroadcastChannel, ob schon ein entsperrter School-Tool-Tab
+   offen ist. Wenn ja: Anker dorthin übergeben, selbst nichts laden und speichern,
+   und sich schließen (geht das nicht, steht da ein Hinweis). Antwortet keiner
+   binnen 0,6 s, läuft alles wie bisher in diesem Tab. */
+(() => {
+  if (typeof BroadcastChannel === 'undefined') return;
+  const kanal = new BroadcastChannel('school-tool-tabs');
+  const ich = Math.random().toString(36).slice(2);
+  const mitAnker = /(?:^|[#&])ipads=/.test(location.hash);
+  const entsperrt = () => !document.documentElement.classList.contains('locked');
+  IpadBuchen.uebergibt = mitAnker;          // Stundenplan wartet mit dem Anker, bis klar ist, wer ihn nimmt
+  kanal.onmessage = e => {
+    const m = e.data || {};
+    if (!m || m.von === ich) return;
+    if (m.art === 'da?' && !IpadBuchen.uebergibt && entsperrt()) kanal.postMessage({ art: 'da', von: ich, an: m.von });
+    if (m.art === 'ipads' && m.an === ich && typeof m.hash === 'string') {
+      location.hash = m.hash;              // hashchange → Stundenplan übernimmt die Buchungen
+      kanal.postMessage({ art: 'genommen', von: ich, an: m.von });
+    }
+  };
+  if (!mitAnker) return;
+  let ziel = null;
+  const warten = new Promise(r => {
+    const alt = kanal.onmessage;
+    kanal.onmessage = e => {
+      const m = e.data || {};
+      if (m.art === 'da' && m.an === ich && !ziel) { ziel = m.von; r(); }
+      if (m.art === 'genommen' && m.an === ich) fertig();
+      alt(e);
+    };
+    setTimeout(r, 600);
+  });
+  // Leere Hinweisseite ohne School-Tool-Code: dieser Tab kann dann nichts mehr speichern oder synchronisieren
+  const fertig = () => { location.replace('uebergeben.html'); };
+  kanal.postMessage({ art: 'da?', von: ich });
+  warten.then(() => {
+    if (ziel) {
+      // Eigenen Anker nicht mehr anfassen – der andere Tab übernimmt ihn
+      kanal.postMessage({ art: 'ipads', von: ich, an: ziel, hash: location.hash });
+      setTimeout(() => { if (IpadBuchen.uebergibt) fertig(); }, 1500);
+      return;
+    }
+    IpadBuchen.uebergibt = false;
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  });
+})();
