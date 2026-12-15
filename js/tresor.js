@@ -128,7 +128,20 @@ const Tresor = {
       const o = { ...daten }; delete o.standAt;
       localStorage.setItem(this.BASIS_DATEN_KEY, JSON.stringify(o));
     } catch (e) {
-      // Speicher voll: lieber ohne Basis (dann wird wie früher gefragt) als mit falscher
+      /* Speicher voll: Ohne Basis kann nicht zusammengeführt werden, dann kommt die
+         Frage „Server übernehmen?“ – und mit OK gehen die Einträge von hier verloren.
+         Deshalb lieber die ältesten Sicherungen opfern und es noch einmal versuchen. */
+      const o = { ...daten }; delete o.standAt;
+      const text = JSON.stringify(o);
+      let liste = Store.sicherungen();
+      while (liste.length) {
+        liste = liste.slice(0, -1);
+        try {
+          localStorage.setItem(Store.SICHERUNG_KEY, JSON.stringify(liste));
+          localStorage.setItem(this.BASIS_DATEN_KEY, text);
+          return;
+        } catch (e2) { /* weiter kürzen */ }
+      }
       localStorage.removeItem(this.BASIS_DATEN_KEY);
     }
   },
@@ -454,7 +467,10 @@ const Tresor = {
       // Erstmals mit Zusammenführen: Baut dieses Gerät genau auf dem Serverstand auf, ist er die Basis
       if (!this.basisDaten() && fernStand && fernStand === this.basis()) this.basisDatenSetzen(daten);
       // Mit Basis: zusammenführen – dann geht weder hier noch dort etwas verloren
-      if (fernStand > lokalStand && this.basisDaten()) {
+      /* Jeder andere Serverstand als die eigene Basis wird zusammengeführt – auch ein
+         „älterer“. Die Stände sind Uhrzeiten der Geräte; geht eine Uhr vor, sah ein
+         neuerer Stand bisher älter aus und wurde still überschrieben (Probenplan, Dez. 2026). */
+      if (fernStand && fernStand !== this.basis() && this.basisDaten()) {
         const erg = await this.mitServerZusammenfuehren(vorhanden);
         this.bereit = true;
         this.knopfAktualisieren();
@@ -511,7 +527,7 @@ const Tresor = {
         }
       }
       // Den Serverstand vorher beiseitelegen, falls er gleich ersetzt wird
-      if (fernStand > lokalStand) Store.sichern(daten, `Serverstand vor dem Überschreiben (${vorhanden.geraet || 'anderes Gerät'})`);
+      if (fernStand !== lokalStand) Store.sichern(daten, `Serverstand vor dem Überschreiben (${vorhanden.geraet || 'anderes Gerät'})`);
       this.bereit = true;
       this.knopfAktualisieren();
       this.status('verbunden');
@@ -606,7 +622,8 @@ const Tresor = {
     const { db, ref, onValue } = window.FB;
     this.abmeldenStand = onValue(ref(db, `schoolTool/tresor/${this.id}/stand`), snap => {
       const stand = snap.val() || 0;
-      if (!stand || stand <= this.basis() || stand === this.eigenerStand) return;
+      // Nicht „kleiner als die Basis“ prüfen: Bei vorgehender Uhr eines Geräts wäre ein neuer Stand sonst übersehen
+      if (!stand || stand === this.basis() || stand === this.eigenerStand) return;
       window.FB.get(ref(db, `schoolTool/tresor/${this.id}/geraet`)).then(g => {
         this.fremd = { stand, geraet: g.val() };
         // Tab im Hintergrund: still zusammenführen (ohne Basis nur übernehmen, wenn hier nichts offen ist)
@@ -671,10 +688,12 @@ const Tresor = {
     this.amLaufen = true;
     try {
       const { db, ref, update } = window.FB;
-      let zusammen = null;
+      let zusammen = null, fernStand = 0;
       if (!erzwingen) {
         const fern = (await this.kopfHolen(this.id, ['stand', 'geraet'])) || {};
-        if ((fern.stand || 0) > this.basis()) {
+        fernStand = fern.stand || 0;
+        // Liegt oben ein anderer Stand als der, auf dem dieses Gerät aufbaut: zusammenführen (nicht nach Uhrzeit)
+        if (fernStand && fernStand !== this.basis()) {
           // Ein anderes Gerät hat inzwischen gespeichert: zusammenführen, sonst wie früher fragen
           if (this.basisDaten()) {
             try { zusammen = await this.mitServerZusammenfuehren(await this.kopfHolen()); }
@@ -697,7 +716,8 @@ const Tresor = {
       this.pausiert = false;
       const aenderungenVorher = this.aenderungen;
       const daten = Store.load();
-      const stand = Date.now();
+      // Immer größer als alles Bisherige – auch wenn die Uhr dieses Geräts nachgeht
+      const stand = Math.max(Date.now(), fernStand + 1, this.basis() + 1);
       daten.standAt = stand;
       localStorage.setItem(Store.KEY, JSON.stringify(daten));   // ohne erneuten Sync-Anstoß
 

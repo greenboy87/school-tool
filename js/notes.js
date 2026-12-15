@@ -88,6 +88,9 @@ const Notes = {
     // Beim Verlassen nichts verlieren - aber nur, wenn wirklich etwas offen ist
     ta.addEventListener('blur', () => { if (timer) { clearTimeout(timer); speichern(); } });
     window.addEventListener('beforeunload', () => { if (timer) { clearTimeout(timer); speichern(); } });
+    // iPad/Safari: kein beforeunload beim App-Wechsel – dort hilft pagehide bzw. „verborgen“
+    window.addEventListener('pagehide', () => { if (timer) { clearTimeout(timer); speichern(); } });
+    document.addEventListener('visibilitychange', () => { if (document.hidden && timer) { clearTimeout(timer); speichern(); } });
 
     document.getElementById(druck).addEventListener('click', () => {
       if (!ta.value.trim()) { alert('Es sind noch keine Notizen da.'); return; }

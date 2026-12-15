@@ -357,12 +357,31 @@ const Band = {
       this.save();
       this.renderRehearsals();
     });
-    document.getElementById('rehearsal-notes').addEventListener('change', e => {
-      const r = this.currentRehearsal();
-      if (!r) return;
-      r.notes = e.target.value;
+    /* Notiz zur Probe schon beim Tippen speichern (kurz verzögert), nicht erst beim
+       Verlassen des Felds: Auf dem iPad gibt es beim App-Wechsel oder Schließen kein
+       „change“ – die Notiz war dann weg. */
+    const probeNotiz = document.getElementById('rehearsal-notes');
+    let probeNotizUhr = null, probeNotizFuer = null;
+    const probeNotizSichern = () => {
+      if (!probeNotizUhr) return;
+      clearTimeout(probeNotizUhr);
+      probeNotizUhr = null;
+      const r = this.d().rehearsals.find(x => x.id === probeNotizFuer);
+      if (!r || r.notes === probeNotiz.value) return;
+      r.notes = probeNotiz.value;
       this.save();
+    };
+    probeNotiz.addEventListener('input', () => {
+      if (probeNotizUhr && probeNotizFuer !== this.currentRehearsalId) probeNotizSichern();
+      probeNotizFuer = this.currentRehearsalId;
+      clearTimeout(probeNotizUhr);
+      probeNotizUhr = setTimeout(probeNotizSichern, 600);
     });
+    probeNotiz._offen = probeNotizSichern;
+    probeNotiz.addEventListener('change', probeNotizSichern);
+    probeNotiz.addEventListener('blur', probeNotizSichern);
+    window.addEventListener('pagehide', probeNotizSichern);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) probeNotizSichern(); });
     document.getElementById('btn-print-rehearsal').addEventListener('click', () => this.printRehearsal());
     const probeSuche = document.getElementById('rehearsal-suche');
     probeSuche.addEventListener('input', () => { this.probeMarkiert = 0; this.probeSuchen(); });
@@ -1703,7 +1722,9 @@ const Band = {
     document.getElementById('rehearsal-detail').hidden = !r;
     if (!r) return;
     document.getElementById('rehearsal-title').textContent = 'Probe am ' + this.fmt(r.date);
-    document.getElementById('rehearsal-notes').value = r.notes || '';
+    const notizFeld = document.getElementById('rehearsal-notes');
+    if (notizFeld._offen) notizFeld._offen();      // Getipptes erst der richtigen Probe geben
+    notizFeld.value = r.notes || '';
     this.probeSuchen();
 
     const table = document.getElementById('rehearsal-table');
