@@ -61,3 +61,9 @@ Knopf „Auf den Beamer“ nur IM Vollbild oben mittig (`.bs-wechsel`, nur Chrom
 ein eigenes Fenster auf dem anderen Bildschirm mit einer Live-Kopie der Vollbild-Ansicht (cloneNode, skaliert).
 Esc am MacBook (oder im Beamer-Fenster) schließt das Beamer-Fenster gleich mit – Tom friert vorher den Beamer selbst ein. Eingebunden in `index.html` und `ampel.html`.
 Beamer-Ansicht „Notenschlüssel am Beamer“ passt sich per `zoom` auf eine Seite ein (`beamerAnpassen`).
+
+## Tiny-Band-Sammlung fortsetzen und bearbeiten (Tom, 15.12.2026)
+- `LiveGroups.merken()` speichert auch `tiny` (Modus, Bandzahl, Song – stehen nur im QR-Code) und die bearbeitete Einteilung.
+  `fortsetzen()` geht jetzt auch für Tiny Band; ohne Merkzettel: Song aus `meta.projekt`, Weg B wenn `zuordnung` Bands/Instrumente hat.
+- Weg B: Knopf „Bands bearbeiten“ (`TinyBandLehrer.bearbeiten`) macht aus den Live-Bands eine `einteilung` wie bei Weg A →
+  Matrix (umbenennen, umhängen, Instrument, „+ Band“). Ab dann nehmen Senden/Übernehmen/Beamer die Einteilung.

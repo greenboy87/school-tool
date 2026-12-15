@@ -48,12 +48,11 @@ const LiveGroups = {
       meta = (await window.FB.get(ref(db, `${window.FB.WURZEL}/${gemerkt.raum}/meta`))).val();
     } catch (e) { return; }
     if (!meta) { this.vergessen(); return; }          // Raum gibt es nicht mehr
-    if (String(meta.projekt || '').startsWith('Tiny Band')) return;
     const gesperrt = () => document.documentElement.classList.contains('locked') ||
       document.body.classList.contains('locked');
     while (gesperrt()) await new Promise(r => setTimeout(r, 700));
     if (this.raum) return;
-    if (!confirm(`Die Gruppen-Sammlung für ${cls.name} (Raum ${gemerkt.raum}) läuft noch.\n\n` +
+    if (!confirm(`Die ${String(meta.projekt || '').startsWith('Tiny Band') ? 'Tiny-Band-' : 'Gruppen-'}Sammlung für ${cls.name} (Raum ${gemerkt.raum}) läuft noch.\n\n` +
       'Jetzt fortsetzen? Die Einträge der Klasse sind alle noch da.')) return;
     if (Classes.currentClassId !== cls.id) Classes.selectClass(cls.id);
     const projekt = gemerkt.projektId && cls.projects.find(p => p.id === gemerkt.projektId);
@@ -223,7 +222,11 @@ const LiveGroups = {
      ab), stünde die Sammlung in der Datenbank noch, aber hier wäre sie weg –
      „Übernehmen“ ginge nicht mehr. Deshalb den Raum-Code merken (keine Namen). */
   merken() {
-    try { localStorage.setItem('live-sammlung', JSON.stringify({ raum: this.raum, klasseId: this.klasseId, projektId: this.projektId, basis: this.basis || 0 })); }
+    try {
+      localStorage.setItem('live-sammlung', JSON.stringify({ raum: this.raum, klasseId: this.klasseId, projektId: this.projektId, basis: this.basis || 0,
+        // Tiny Band: Modus, Bandzahl, Song stehen nur im QR-Code – fürs Fortsetzen hier merken, dazu die bearbeitete Einteilung
+        tiny: this.tiny || null, einteilung: this.tiny && TinyBandLehrer.einteilung || null }));
+    }
     catch (e) { /* ohne Speicher geht nur das Merken verloren */ }
   },
 
@@ -264,9 +267,24 @@ const LiveGroups = {
       return;
     }
     if (!meta) { alert(`Einen Raum „${raum}“ gibt es nicht (mehr). Vielleicht wurde die Sammlung schon beendet?`); return; }
+    /* Tiny Band (seit 15.12.2026 fortsetzbar): Modus, Bandzahl und Song aus dem Merkzettel. Fehlt er
+       (anderes Gerät, ältere Sammlung): Song aus dem Projektnamen, Weg B, wenn es Bands in der Datenbank
+       gibt, Bandzahl aus dem Feld bzw. der Klassenstärke. */
+    let tiny = null;
     if (String(meta.projekt || '').startsWith('Tiny Band')) {
-      alert('Eine Tiny-Band-Sammlung lässt sich leider nicht fortsetzen.');
-      return;
+      const passend = gemerkt && gemerkt.raum === raum ? gemerkt : null;
+      tiny = passend && passend.tiny;
+      if (!tiny) {
+        let weg = 'A';
+        try {
+          const { db, ref } = window.FB;
+          const zuordnung = (await window.FB.get(ref(db, `${window.FB.WURZEL}/${raum}/zuordnung`))).val() || {};
+          if (Object.values(zuordnung).some(z => z && (z.band || z.inst))) weg = 'B';
+        } catch (e) { /* dann Weg A */ }
+        const zahl = parseInt((document.getElementById('tb-bandzahl') || {}).value, 10);
+        tiny = { modus: weg, baende: zahl > 0 ? zahl : TinyBandLehrer.vorgabe(cls.students.length),
+          song: String(meta.projekt).replace(/^Tiny Band – /, '').slice(0, 40) || TinyBand.SONG };
+      }
     }
     if (meta.anzahl !== cls.students.length && !confirm(
       `Der Raum wurde für ${meta.anzahl} Schüler angelegt, ${cls.name} hat jetzt ${cls.students.length}.\n` +
@@ -286,10 +304,14 @@ const LiveGroups = {
     }
     this.bezeichnung = String(meta.bezeichnung || 'Gruppenname').slice(0, 30);
     this.projektVorschlag = meta.projekt || 'Gruppenarbeit';
+    this.tiny = tiny;
     const modus = document.getElementById('live-modus');
-    if (modus) modus.value = 'normal';
-    this.merken();
+    if (modus) modus.value = tiny ? tiny.modus : 'normal';
+    const einteilung = tiny && gemerkt && gemerkt.raum === raum ? gemerkt.einteilung : null;
     await this.panelZeigen(cls, this.projektVorschlag);
+    // panelZeigen setzt die Tiny-Band-Ansicht zurück – die bearbeitete Einteilung danach wieder herstellen
+    if (einteilung) { TinyBandLehrer.einteilung = einteilung; this.zeichne(); }
+    this.merken();
   },
 
   projektName() {

@@ -31,6 +31,7 @@ const TinyBandLehrer = {
     zahl.addEventListener('input', () => { zahl.dataset.vonHand = '1'; this.optionenStellen(); });
     document.getElementById('btn-tb-bilden').addEventListener('click', () => this.bilden());
     document.getElementById('btn-tb-senden').addEventListener('click', () => this.senden());
+    document.getElementById('btn-tb-bearbeiten').addEventListener('click', () => this.bearbeiten());
     this.optionenStellen();
   },
 
@@ -85,6 +86,7 @@ const TinyBandLehrer = {
     this.ergebnis = {};
     this.geaendertSeitSenden = false;
     document.getElementById('btn-tb-bilden').hidden = !(t && t.modus === 'A');
+    document.getElementById('btn-tb-bearbeiten').hidden = !(t && t.modus === 'B');
     document.getElementById('btn-tb-senden').hidden = !t;
     document.getElementById('tb-matrix').hidden = true;
     document.getElementById('tb-matrix').innerHTML = '';
@@ -95,6 +97,31 @@ const TinyBandLehrer = {
     document.getElementById('live-gruppen').className = 'group-result';
     document.getElementById('btn-tb-senden').hidden = true;
     document.getElementById('btn-tb-bilden').hidden = true;
+    document.getElementById('btn-tb-bearbeiten').hidden = true;
+  },
+
+  /* ---------- Weg B: Bands bearbeiten (Tom, 15.12.2026) ----------
+     Nimmt die Bands, wie die Klasse sie eingetragen hat, als Einteilung – wie nach
+     „Bands bilden“ bei Weg A. Dann gilt die Matrix: Bandnamen ändern, Schüler
+     umhängen, Instrument wechseln, Band dazu. Senden und Übernehmen nehmen ab da
+     diese Einteilung; was die Klasse danach ändert, holt erst „Bands bearbeiten“
+     wieder herein. */
+  bearbeiten() {
+    const cls = Classes.data.classes.find(c => c.id === LiveGroups.klasseId);
+    if (!cls) return;
+    if (this.einteilung && !confirm('Den neuesten Stand der Klasse holen?\n\n' +
+      'Deine Änderungen in der Tabelle werden dabei ersetzt' +
+      (this.istUebernommen(cls, this.einteilungListe(cls)) ? ' (sie sind schon als Projekt übernommen).' : ' – sie sind noch NICHT übernommen.'))) return;
+    const liste = this.bandListe();
+    const wer = {};
+    liste.forEach((b, idx) => b.mitglieder.forEach(sid => {
+      if (this.schueler(cls, sid)) wer[sid] = { band: idx, inst: this.instVon(sid) };
+    }));
+    this.einteilung = { namen: liste.map(b => String(b.name).slice(0, 40)), wer,
+      stand: new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) };
+    if (!this.einteilung.namen.length) this.einteilung.namen.push('Band 1');
+    this.zeichne(cls);
+    document.getElementById('tb-matrix').scrollIntoView({ block: 'start', behavior: 'smooth' });
   },
 
   /* ---------- Mitlesen ---------- */
@@ -385,8 +412,22 @@ const TinyBandLehrer = {
     const kopf = document.createElement('div');
     kopf.className = 'tb-matrix-kopf';
     kopf.innerHTML = '<h3>Bands</h3><span class="hint">Zahl hinter dem Namen hängt in eine andere Band um, ' +
-      '„—“ nimmt heraus, das zweite Feld wechselt das Instrument. Bandnamen sind änderbar.</span>';
+      '„—“ nimmt heraus, das zweite Feld wechselt das Instrument. Bandnamen sind änderbar.' +
+      (this.tiny().modus === 'B' ? ` Stand der Klasse von ${e.stand || '–'} Uhr – was sie danach ändert, holt „Bands bearbeiten“ herein.` : '') +
+      '</span>';
+    const dazu = document.createElement('button');
+    dazu.type = 'button';
+    dazu.className = 'small';
+    dazu.textContent = '+ Band';
+    dazu.title = 'Eine leere Band anhängen';
+    dazu.addEventListener('click', () => {
+      e.namen.push(`Band ${e.namen.length + 1}`);
+      this.geaendertSeitSenden = true;
+      this.zeichneMatrix(cls); this.zeichneSendestand(); this.beamerZeichnen(cls);
+    });
+    kopf.appendChild(dazu);
     box.appendChild(kopf);
+    LiveGroups.merken();   // Einteilung übersteht so ein Neuladen
 
     const tabelle = document.createElement('table');
     tabelle.className = 'tb-tabelle';
@@ -496,7 +537,7 @@ const TinyBandLehrer = {
   /* ---------- Einteilung als Liste – für Senden und Übernehmen ---------- */
   einteilungListe(cls) {
     const t = this.tiny();
-    if (t.modus === 'A') {
+    if (t.modus === 'A' || this.einteilung) {
       if (!this.einteilung) return null;
       return Object.entries(this.einteilung.wer)
         .filter(([sid, w]) => w.band !== null && this.schueler(cls, sid))
@@ -514,14 +555,14 @@ const TinyBandLehrer = {
   },
 
   bandZahl(liste) {
-    return this.tiny().modus === 'A' ? this.einteilung.namen.length : this.bandListe().length;
+    return this.einteilung ? this.einteilung.namen.length : this.bandListe().length;
   },
 
   /* Bands, denen ein Pflichtinstrument fehlt – als lesbare Zeilen */
   luecken(liste) {
     const raus = [];
     const namen = [...new Set(liste.map(x => x.bandName))];
-    if (this.tiny().modus === 'A') this.einteilung.namen.forEach(n => { if (!namen.includes(n)) namen.push(n); });
+    if (this.einteilung) this.einteilung.namen.forEach(n => { if (!namen.includes(n)) namen.push(n); });
     for (const n of namen) {
       const besetzung = {};
       liste.filter(x => x.bandName === n && x.inst).forEach(x => { besetzung[x.inst] = (besetzung[x.inst] || 0) + 1; });
@@ -588,6 +629,7 @@ const TinyBandLehrer = {
   uebernehmen(cls) {
     const liste = this.einteilungListe(cls);
     if (!liste) { alert('Erst „Bands bilden“ – dann gibt es etwas zu übernehmen.'); return; }
+    LiveGroups.merken();
     if (!liste.length) { alert('Es ist noch niemand in einer Band.'); return; }
     const drin = new Set(liste.map(x => x.sid));
     const draussen = this.alleSids(cls).filter(sid => !drin.has(sid));
@@ -722,7 +764,7 @@ const TinyBandLehrer = {
     } else {
       const liste = this.einteilungListe(cls) || [];
       const gruppen = new Map();
-      if (t.modus === 'A') this.einteilung.namen.forEach((n, b) => gruppen.set(b, { name: n, x: [] }));
+      if (this.einteilung) this.einteilung.namen.forEach((n, b) => gruppen.set(b, { name: n, x: [] }));
       else this.bandListe().forEach((b, idx) => gruppen.set(idx, { name: b.name, x: [] }));
       liste.forEach(x => gruppen.get(x.band) && gruppen.get(x.band).x.push(x));
       html = '<div class="tb-beamer-baende">' + [...gruppen.values()].map(g => {
