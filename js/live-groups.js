@@ -40,6 +40,9 @@ const LiveGroups = {
     let gemerkt = null;
     try { gemerkt = JSON.parse(localStorage.getItem('live-sammlung') || 'null'); } catch (e) { return; }
     if (!gemerkt || !gemerkt.raum || this.raum) return;
+    // Einmal „Abbrechen“ → nicht bei jedem Neuladen wieder fragen (Tom, 15.12.2026: „die hab ich erst nächste Woche wieder“).
+    // Fortsetzen geht weiter über den Knopf „Fortsetzen“ beim Gruppen bilden.
+    if (gemerkt.stillBis && Date.now() < gemerkt.stillBis) return;
     const cls = Classes.data.classes.find(c => c.id === gemerkt.klasseId);
     if (!cls) { this.vergessen(); return; }
     let meta = null;
@@ -53,7 +56,12 @@ const LiveGroups = {
     while (gesperrt()) await new Promise(r => setTimeout(r, 700));
     if (this.raum) return;
     if (!confirm(`Die ${String(meta.projekt || '').startsWith('Tiny Band') ? 'Tiny-Band-' : 'Gruppen-'}Sammlung für ${cls.name} (Raum ${gemerkt.raum}) läuft noch.\n\n` +
-      'Jetzt fortsetzen? Die Einträge der Klasse sind alle noch da.')) return;
+      'Jetzt fortsetzen? Die Einträge der Klasse sind alle noch da.\n\n' +
+      '„Abbrechen“: Die Sammlung bleibt offen, das School-Tool fragt aber 30 Tage lang nicht mehr. ' +
+      'Fortsetzen geht dann bei der Klasse über „Gruppen bilden“ → „Fortsetzen“.')) {
+      try { localStorage.setItem('live-sammlung', JSON.stringify({ ...gemerkt, stillBis: Date.now() + 30 * 864e5 })); } catch (e) { /* egal */ }
+      return;
+    }
     if (Classes.currentClassId !== cls.id) Classes.selectClass(cls.id);
     const projekt = gemerkt.projektId && cls.projects.find(p => p.id === gemerkt.projektId);
     const reiter = document.querySelector('.subtab-btn[data-subtab="projekte"]');
