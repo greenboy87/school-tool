@@ -1781,6 +1781,25 @@ const Classes = {
             this.verschiebeInGruppe(p, s.id, wohin.value === '' ? null : parseInt(wohin.value, 10));
           });
           li.append(nameSpan, single, wohin);
+          /* Tiny Band: im Bearbeiten auch das Instrument wählen (Tom, 15.12.2026) */
+          if (p.rollen && window.TinyBand) {
+            const inst = document.createElement('select');
+            inst.className = 'small-select gruppen-instrument';
+            inst.title = `Instrument von ${this.studentName(s)}`;
+            ['', ...TinyBand.INSTRUMENTE.map(x => x.name)].forEach(n => {
+              const o = document.createElement('option');
+              o.value = n; o.textContent = n || '—'; inst.appendChild(o);
+            });
+            inst.value = p.rollen[s.id] || '';
+            inst.addEventListener('change', () => {
+              if (inst.value) p.rollen[s.id] = inst.value; else delete p.rollen[s.id];
+              this.persist();
+              this.renderProjectDetail();
+            });
+            const tag = nameSpan.querySelector('.rolle-tag');
+            if (tag) tag.remove();
+            li.insertBefore(inst, single);
+          }
           ul.appendChild(li);
         });
 
