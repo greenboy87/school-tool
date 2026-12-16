@@ -533,9 +533,9 @@ const Musiktrainer = {
      (music-trainer js/lernpfad.js, schritte() und etappen() – muss dazu passen): alle ersten
      Stufen, dann nach dem Anteil im Spiel; Rhythmus endet mit den Prüfungen, Drums und Piano
      haben eigene Seiten (ein Level = alle Stufen dieses Eintrags). Etappen: gleiche Stufennamen
-     in allen Spielen (Notenspiele: Junior, Anfänger …), sonst je 6 Levels. Gespeichert wird
+     in allen Spielen (Notenspiele: Junior, Anfänger …), sonst je 5 Levels. Gespeichert wird
      nichts Neues – eine Etappe an- oder abwählen setzt dieselbe Auswahl wie die Einzelwahl. */
-  LP_ETAPPE: 6,
+  LP_ETAPPE: 5,
   lpAnsicht: localStorage.getItem('schooltool-mt-lernpfad') === 'an',
   katZu: localStorage.getItem('schooltool-mt-auswahl-zu') === 'ja',
   leereZeigen: localStorage.getItem('schooltool-mt-leere-spalten') === 'an',
