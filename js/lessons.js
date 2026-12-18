@@ -380,11 +380,11 @@ const Lessons = {
       if (e && e.sw) return e.sw;
     }
     // Reihennummer wie „2.2“ bleibt stehen (sie ordnet die Stunde in die Reihe ein);
-    // Ordner-Präfixe wie „1a_“ oder „3 “ fallen weg
+    // Ordner-Präfixe wie „1a_“, „1_2 “, „3.1_“ oder „3 “ fallen weg
     const name = topic.name.replace(/^(ex|klasse)\b[\s\d,–-]*-\s*/i, '');
     const reihe = /^(\d+\.\d+)\s+/.exec(name);
     const rest = (reihe ? name.slice(reihe[0].length) : name)
-      .replace(/^\d+[a-z]?(\s*\d+)?[_.\s-]*/i, '')
+      .replace(/^\d+[a-z]?(?:[._]\d+[a-z]?(?=[\s_]))?(\s*\d+)?[_.\s-]*/i, '')
       .replace(/\s+by\s+\S+.*$/, '')
       .replace(/\s+(mip|wh|neu|alt|test)\b.*$/i, '')
       .replace(/[\s+_-]+$/, '')
