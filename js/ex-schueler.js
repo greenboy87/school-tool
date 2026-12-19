@@ -300,6 +300,9 @@ const ExSchueler = {
   lokalKey() { return `ex-antworten-${this.code}-${this.uid}`; },
 
   async schreiben() {
+    // Nach „Rauswerfen“ und erneutem Freigeben ist die alte Ex abgebaut: neu laden,
+    // mit dem gespeicherten Stand (sonst bliebe die Seite leer bis zum Neuladen)
+    if (this.rahmen && this.rahmen.tot) { clearInterval(this.rahmen.timer); this.rahmen = null; }
     if (this.rahmen) { this.rahmenAbgleichen(); return; }
     this.rahmen = { laedt: true };
     this.meldung('Die Ex wird geladen …', 'Einen Moment.');
@@ -446,12 +449,17 @@ const ExSchueler = {
     if (r && !r.laedt) {
       this.sperren(grund);
       clearInterval(r.timer);
-      // Kurz zeigen lassen, was die Ex selbst zum Ende anzeigt
+      // Kurz zeigen lassen, was die Ex selbst zum Ende anzeigt – aber nur diese
+      // Ex abbauen, nicht eine, die nach dem Wieder-Freigeben schon neu geladen ist
+      const alt = r.iframe;
       setTimeout(() => {
-        document.getElementById('ex-rahmen').hidden = true;
-        document.getElementById('ex-rahmen').innerHTML = '';
+        const box = document.getElementById('ex-rahmen');
+        if (alt && !box.contains(alt)) return;
+        box.hidden = true;
+        box.innerHTML = '';
       }, grund === 'entfernt' ? 0 : 4000);
-      this.rahmen = { laedt: false, iframe: null, gesperrt: true, abgegeben: true };
+      // tot: Die Ex ist abgebaut. Gibt die Lehrkraft wieder frei, lädt schreiben() sie neu
+      this.rahmen = { laedt: false, iframe: null, gesperrt: true, abgegeben: true, tot: true };
     }
     document.getElementById('ex-kopfzeile').hidden = false;
     this.meldung(titel, text);
