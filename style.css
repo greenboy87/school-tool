@@ -2847,6 +2847,18 @@ button.plan-thema-wort.folge { color: var(--muted); font-style: normal; font-wei
 .mt-spielkopf { padding: .25rem .3rem !important; border-bottom: 2px solid var(--border) !important; white-space: normal !important; min-width: 3.4rem; font-size: .72rem; line-height: 1.15; }
 .mt-stufenkopf { color: var(--muted); font-weight: 600; cursor: help; }
 .mt-gesamtkopf { font-size: .9rem !important; }
+/* Aufgaben mit Frist über der Notentabelle */
+.mt-aufgaben { margin: 0 0 1rem; padding: .6rem .8rem; border: 1px solid var(--border); border-radius: 14px; }
+.mt-aufgaben > summary { cursor: pointer; }
+.mt-aufgaben-liste { list-style: none; margin: .6rem 0; padding: 0; display: grid; gap: .4rem; }
+.mt-aufgaben-liste > li { border-bottom: 1px solid var(--border); padding-bottom: .4rem; }
+.mt-aufgabe-zeile { display: flex; align-items: center; gap: .8rem; }
+.mt-aufgabe-name { flex: 1; display: flex; flex-direction: column; }
+.mt-aufgabe-stand { font-weight: 800; font-size: 1.05rem; min-width: 3.2rem; text-align: center; padding: .15rem .5rem; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.mt-aufgabe-stand.fertig { background: #86efac; color: #14532d; }
+.mt-aufgabe-wer summary { cursor: pointer; font-size: .8rem; }
+.mt-aufgabe-wer p { margin: .2rem 0; font-size: .85rem; }
+.mt-aufgabe-neu { margin-top: .4rem; flex-wrap: wrap; }
 /* Zusammengefasste Spalten: Bereich bzw. Spiel als Durchschnitt, Klick klappt auf */
 .mt-gruppenkopf { cursor: pointer; user-select: none; white-space: normal !important; line-height: 1.15; padding: .25rem .35rem !important; }
 .mt-gruppenkopf.bereich { font-size: .78rem; border-bottom: 2px solid var(--accent-soft, var(--border)) !important; }

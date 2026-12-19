@@ -60,6 +60,9 @@ Notentabelle mit zusammengefassten Spalten (Tom, 19.12.2026): je Bereich erst ei
 `spaltenZelle`, gemerkt in `spaltenAuf`/localStorage, Knopf „Alle Aufgaben aufklappen“). Nur Ansicht: Die Note
 rechts zählt weiter jede Aufgabe einzeln. Grauer Ring = nicht alle Aufgaben darin gespielt. Das Scoreboard nutzt
 weiter `kopf()` mit allen Stufen.
+Aufgaben mit Frist (Tom, 19.12.2026) über der Notentabelle (`aufgabenHtml`, `aufgabeNeu`, `aufgabenSenden`):
+`cls.musiktrainer.aufgaben` ist maßgeblich und geht per PATCH zum Worker; „erledigt“ kommt vom Worker
+(`klasse.aufgabenStand`). Keine Prüfungen, kein Piano, keine Drums (Drums werden grundsätzlich nicht bewertet).
 
 ## Beamer-Fenster (`js/bildschirm.js`, Tom 11.12.2026)
 Knopf „Auf den Beamer“ nur IM Vollbild oben mittig (`.bs-wechsel`, nur Chrome/Edge – Window Management API): öffnet
