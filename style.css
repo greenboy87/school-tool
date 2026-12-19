@@ -2847,6 +2847,16 @@ button.plan-thema-wort.folge { color: var(--muted); font-style: normal; font-wei
 .mt-spielkopf { padding: .25rem .3rem !important; border-bottom: 2px solid var(--border) !important; white-space: normal !important; min-width: 3.4rem; font-size: .72rem; line-height: 1.15; }
 .mt-stufenkopf { color: var(--muted); font-weight: 600; cursor: help; }
 .mt-gesamtkopf { font-size: .9rem !important; }
+/* Zusammengefasste Spalten: Bereich bzw. Spiel als Durchschnitt, Klick klappt auf */
+.mt-gruppenkopf { cursor: pointer; user-select: none; white-space: normal !important; line-height: 1.15; padding: .25rem .35rem !important; }
+.mt-gruppenkopf.bereich { font-size: .78rem; border-bottom: 2px solid var(--accent-soft, var(--border)) !important; }
+.mt-gruppenkopf:hover { color: var(--accent); }
+.mt-gruppenkopf.zu { background: color-mix(in srgb, var(--accent) 8%, transparent); border-radius: 8px 8px 0 0; min-width: 3.6rem; }
+.mt-klapp { display: inline-block; width: 1em; color: var(--accent); }
+.mt-anzahl { display: block; font-weight: 400; color: var(--muted); font-size: .68rem; white-space: nowrap; }
+.mt-anzahl .mt-klapp { width: .9em; }
+td.mt-gruppenzelle { background: color-mix(in srgb, var(--accent) 5%, transparent); }
+.mt-kreis.teil, .mt-wert.teil { box-shadow: 0 0 0 2px var(--surface, #fff), 0 0 0 3.5px var(--muted); }
 .mt-kreis { display: inline-flex; align-items: center; justify-content: center; width: 1.9rem; height: 1.9rem; border-radius: 50%;
   font-weight: 800; font-size: .95rem; }
 .mt-kreis.klein { width: 1.5rem; height: 1.5rem; font-size: .8rem; }

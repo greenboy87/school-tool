@@ -542,6 +542,8 @@ const Musiktrainer = {
   katZu: localStorage.getItem('schooltool-mt-auswahl-zu') === 'ja',
   leereZeigen: localStorage.getItem('schooltool-mt-leere-spalten') === 'an',
   katOffen: new Set((() => { try { return JSON.parse(localStorage.getItem('schooltool-mt-kat-offen')) || []; } catch { return []; } })()),
+  // Aufgeklappte Spalten der Notentabelle: 'b:<Bereich>' und 's:<Spiel-ID>' (Tom, 19.12.2026)
+  spaltenAuf: new Set((() => { try { return JSON.parse(localStorage.getItem('schooltool-mt-spalten-auf')) || []; } catch { return []; } })()),
 
   lernpfad(bereich) {
     const spiele = MT_SPIELE.filter(sp => sp.bereich === bereich);
@@ -660,7 +662,7 @@ const Musiktrainer = {
      Knopfs; die zurückgegebene Funktion scrollt nach dem Neuzeichnen so, dass er wieder dort steht.
      Nur ein eindeutiger Treffer taugt als Anker; kein focus() – der Fokusrahmen sah aus wie „gewählt“. */
   ankerMerken(anker) {
-    const attr = ['data-mt', 'data-sort', 'data-b', 'data-e', 'data-zeile', 'data-kat', 'value', 'data-bereich', 'data-spiel',
+    const attr = ['data-mt', 'data-sort', 'data-b', 'data-e', 'data-zeile', 'data-kat', 'value', 'data-bereich', 'data-spiel', 'data-g',
       'data-mt-score', 'data-score-art', 'data-mt-option', 'data-filter'];
     const sel = anker?.closest ? attr.filter(a => anker.hasAttribute(a))
       .map(a => `[${a}="${CSS.escape(anker.getAttribute(a))}"]`).join('') : '';
@@ -716,7 +718,7 @@ const Musiktrainer = {
   },
 
   // Umschalter, nach denen neu gezeichnet wird: Der Knopf bleibt, wo er war
-  HALTEN: ['leere-spalten', 'lp-ansicht', 'kat-klappe', 'kat-zurueck', 'lp-etappe', 'lp-bereich'],
+  HALTEN: ['spalte-auf', 'alle-spalten', 'leere-spalten', 'lp-ansicht', 'kat-klappe', 'kat-zurueck', 'lp-etappe', 'lp-bereich'],
 
   async klick(e) {
     const k = e.target.closest?.('[data-sort], [data-mt]');
@@ -777,6 +779,16 @@ const Musiktrainer = {
       this.lpSetzen(k, bereich, teile, !teile.every(t => this.lpAn(k, t)));
       Classes.persist();
       return this.katNeu(b);
+    }
+    if (aktion === 'spalte-auf' || aktion === 'alle-spalten') {
+      if (aktion === 'alle-spalten') {
+        if (b.dataset.g === 'zu') this.spaltenAuf.clear();
+        else this.spalten(cls.musiktrainer).forEach(a => { this.spaltenAuf.add('b:' + a.spiel.bereich); this.spaltenAuf.add('s:' + a.spiel.id); });
+      } else if (this.spaltenAuf.has(b.dataset.g)) this.spaltenAuf.delete(b.dataset.g);
+      else this.spaltenAuf.add(b.dataset.g);
+      try { localStorage.setItem('schooltool-mt-spalten-auf', JSON.stringify([...this.spaltenAuf])); } catch { /* egal */ }
+      const ziel = document.getElementById('mt-auswertung');
+      return ziel && this.ergebnis ? this.tabelle(cls, ziel) : this.laden();
     }
     if (aktion === 'leere-spalten') {
       this.leereZeigen = !this.leereZeigen;
@@ -1248,6 +1260,97 @@ const Musiktrainer = {
     ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map(n => [`Profi · ${n}`, `P${n}`])),
   },
 
+  /* Zusammengefasste Spalten (Tom, 19.12.2026: „kompakter, strukturierter“): Ein Bereich mit mehreren
+     Aufgaben zeigt zuerst nur eine Spalte mit dem Durchschnitt (▸). Klick auf den Kopf klappt ihn in
+     seine Spiele auf, ein Spiel mit mehreren Stufen zeigt wieder erst den Durchschnitt; Klick darauf
+     zeigt die Stufen. Die Note rechts zählt weiter jede Aufgabe einzeln – das Zusammenfassen ändert
+     nur die Ansicht. Kopfzeilen: Bereich, Spiel, Stufe – so viele, wie gerade gebraucht werden. */
+  spaltenSicht(auswahl, zeigen) {
+    const bereiche = [];
+    auswahl.forEach((a, i) => {
+      let b = bereiche.find(x => x.name === a.spiel.bereich);
+      if (!b) bereiche.push(b = { name: a.spiel.bereich, key: 'b:' + a.spiel.bereich, spiele: [], idx: [] });
+      let sp = b.spiele.find(x => x.spiel === a.spiel);
+      if (!sp) b.spiele.push(sp = { spiel: a.spiel, key: 's:' + a.spiel.id, idx: [] });
+      b.idx.push(i); sp.idx.push(i);
+    });
+    const sichtbar = idx => idx.some(zeigen);
+    const sicht = [];
+    let zuklappbar = false, aufklappbar = false;
+    // Jede Spalte mit Ebene: 1 = Bereich (zu), 2 = Spiel (zu), 3 = Stufe
+    bereiche.filter(b => sichtbar(b.idx)).forEach(b => {
+      b.zu = b.idx.length > 1 && !this.spaltenAuf.has(b.key);
+      if (b.zu) { aufklappbar = true; return sicht.push({ art: 'bereich', ebene: 1, idx: b.idx, b }); }
+      if (b.idx.length > 1) zuklappbar = true;
+      b.spiele.filter(sp => sichtbar(sp.idx)).forEach(sp => {
+        sp.zu = sp.idx.length > 1 && !this.spaltenAuf.has(sp.key);
+        if (sp.zu) { aufklappbar = true; return sicht.push({ art: 'spiel', ebene: 2, idx: sp.idx, b, sp }); }
+        if (sp.idx.length > 1) zuklappbar = true;
+        sp.idx.filter(zeigen).forEach(i => sicht.push({ art: 'stufe', ebene: 3, idx: [i], a: auswahl[i], b, sp }));
+      });
+    });
+    const tiefe = Math.max(1, ...sicht.map(c => c.ebene));
+    const pfeil = () => '<span class="mt-klapp" aria-hidden="true">▾</span>';
+    const anzahl = n => `<span class="mt-anzahl"><span class="mt-klapp" aria-hidden="true">▸</span>Ø aus ${n}</span>`;
+    const klappKopf = (key, zu, n, rowspan, colspan, inhalt, titel, extra = '') =>
+      `<th${rowspan > 1 ? ` rowspan="${rowspan}"` : ''}${colspan > 1 ? ` colspan="${colspan}"` : ''} class="mt-gruppenkopf ${extra}${zu ? ' zu' : ''}"
+        data-mt="spalte-auf" data-g="${this.esc(key)}" aria-expanded="${!zu}"
+        title="${this.esc(`${titel} – ${zu ? `Durchschnitt aus ${n} Aufgaben, klicken zum Aufklappen` : 'klicken zum Zuklappen'}`)}">${zu ? `${inhalt}${anzahl(n)}` : `${pfeil(false)}${inhalt}`}</th>`;
+    const zeilen = Array.from({ length: tiefe }, () => []);
+    const gruppen = [];
+    sicht.forEach(c => { const g = gruppen[gruppen.length - 1]; if (g?.b === c.b) g.spalten.push(c); else gruppen.push({ b: c.b, spalten: [c] }); });
+    gruppen.forEach(({ b, spalten }) => {
+      if (b.zu) return zeilen[0].push(klappKopf(b.key, true, b.idx.length, tiefe, 1, this.esc(b.name), b.name, 'bereich'));
+      // Bereich offen: oben der Bereich über seinen Spalten …
+      zeilen[0].push(b.idx.length > 1
+        ? klappKopf(b.key, false, b.idx.length, 1, spalten.length, this.esc(b.name), b.name, 'bereich')
+        : `<th${spalten.length > 1 ? ` colspan="${spalten.length}"` : ''} class="mt-gruppenkopf bereich">${this.esc(b.name)}</th>`);
+      // … darunter die Spiele, darunter die Stufen
+      const spiele = [];
+      spalten.forEach(c => { const g = spiele[spiele.length - 1]; if (g?.sp === c.sp) g.n++; else spiele.push({ sp: c.sp, n: 1 }); });
+      spiele.forEach(({ sp, n }) => {
+        if (sp.zu) return zeilen[1].push(klappKopf(sp.key, true, sp.idx.length, tiefe - 1, 1, this.esc(sp.spiel.titel), `${b.name}: ${sp.spiel.titel}`, 'mt-spielkopf'));
+        zeilen[1].push(sp.idx.length > 1
+          ? klappKopf(sp.key, false, sp.idx.length, 1, n, this.esc(sp.spiel.titel), `${b.name}: ${sp.spiel.titel}`, 'mt-spielkopf')
+          : `<th${n > 1 ? ` colspan="${n}"` : ''} class="mt-spielkopf" title="${this.esc(`${b.name}: ${sp.spiel.titel}`)}">${this.esc(sp.spiel.titel)}</th>`);
+      });
+      spalten.filter(c => c.art === 'stufe').forEach(c => zeilen[2].push(
+        `<th class="mt-stufenkopf" title="${this.esc(c.a.spiel.stufen[c.a.stufe])}">${this.STUFE_KURZ[c.a.spiel.stufen[c.a.stufe]] || this.reihe(c.a.spiel).indexOf(c.a.stufe) + 1}</th>`));
+    });
+    return { sicht, koepfe: zeilen.map(z => z.join('')), tiefe, zuklappbar, aufklappbar };
+  },
+
+  /* Ein Feld der Tabelle: eine Stufe wie bisher, ein zugeklappter Bereich oder ein zugeklapptes Spiel
+     als Durchschnitt seiner Aufgaben (Note; Sterne und Prozent im Schnitt; Richtige und Punkte zusammen).
+     Nicht alles gespielt: grauer Ring außen, im Tooltip wie viel offen ist. */
+  spaltenZelle(bestwerte, c, mt, leer = 'offen') {
+    if (c.art === 'stufe') return this.zelle(bestwerte[c.idx[0]], c.a.spiel, c.a.stufe, leer);
+    const name = c.art === 'bereich' ? c.b.name : `${c.b.name}: ${c.sp.spiel.titel}`;
+    const liste = c.idx.map(i => bestwerte[i]);
+    const gespielt = liste.filter(v => v?.sterne);
+    if (!gespielt.length) return leer === 'offen' ? `<span class="mt-kreis offen" title="${this.esc(`${name}: noch nichts gespielt`)}">offen</span>` : '<span class="hint">·</span>';
+    const offen = liste.length - gespielt.length;
+    const teil = offen ? ' teil' : '';
+    const titel = this.esc(`${name}: ${gespielt.length} von ${liste.length} Aufgaben gespielt${offen ? ` (${offen} offen${mt.fehltAls6 ? ', zählen als 6' : ''})` : ''}`);
+    const schnitt = zahlen => zahlen.reduce((a, x) => a + x, 0) / zahlen.length;
+    const modus = this.modus();
+    if (modus === 'note') {
+      const noten = liste.map(v => (v?.sterne ? Math.min(6, 7 - v.sterne) : mt.fehltAls6 ? 6 : null)).filter(n => n !== null);
+      const n = schnitt(noten);
+      return `<span class="mt-kreis n${Math.round(n)}${Number.isInteger(n) ? '' : ' dezimal'}${teil}" title="${titel} → Ø ${this.komma(n)}">${this.kurz(n)}</span>`;
+    }
+    if (modus === 'sterne') {
+      const st = schnitt(gespielt.map(v => v.sterne));
+      return `<span class="mt-wert n${Math.round(7 - st)}${teil}" title="${titel}">${this.kurz(st)}/${this.STERNE}</span>`;
+    }
+    if (modus === 'prozent') {
+      const p = gespielt.map(v => v.prozent).filter(x => x !== null);
+      return p.length ? `<span class="mt-wert n${this.noteAusProzent(Math.round(schnitt(p)))}${teil}" title="${titel}">${Math.round(schnitt(p))}&nbsp;%</span>` : '<span class="hint">–</span>';
+    }
+    const summe = modus === 'punkte' ? gespielt.reduce((a, v) => a + v.punkte, 0) : gespielt.reduce((a, v) => a + Math.max(0, v.richtig), 0);
+    return `<span class="mt-wert${teil}" title="${titel}">${summe}</span>`;
+  },
+
   /* Zwei Kopfzeilen: oben das Spiel über seinen Stufen, darunter die Stufe kurz
      (J1, J2, A1 …; sonst die Nummer, der Name steht im Tooltip). spalten = [{ spiel, stufe }] */
   kopf(spalten) {
@@ -1406,7 +1509,7 @@ const Musiktrainer = {
     });
     this.reihenfolge = reihen.map(z => String(z.s.id));
     const pfeil = a => (art === a ? `<span class="mt-sortpfeil">${this.filter.umgekehrt ? '▲' : '▼'}</span>` : '');
-    const sortKopf = (a, text, titel = '') => `<th rowspan="2" data-sort="${a}" class="mt-sortierbar${art === a ? ' aktiv' : ''}"
+    const sortKopf = (a, text, titel = '') => `<th rowspan="${tiefe}" data-sort="${a}" class="mt-sortierbar${art === a ? ' aktiv' : ''}"
       title="${this.esc(titel ? `${titel} – klicken zum Sortieren` : 'Klicken zum Sortieren')}">${text}${pfeil(a)}</th>`;
     const offen = zeilen.filter(z => z.gespielt < auswahl.length).length;
     // Spalten, in denen noch niemand etwas hat (alles „offen“), standardmäßig ausblenden – mit Knopf zum
@@ -1414,8 +1517,7 @@ const Musiktrainer = {
     const voll = auswahl.map((a, i) => zeilen.some(z => z.bestwerte[i]?.sterne) || fremd.some(k => werte[k.id]?.[a.schluessel]?.sterne));
     const leer = voll.filter(v => !v).length;
     const zeigen = i => this.leereZeigen || voll[i];
-    const sicht = auswahl.filter((_, i) => zeigen(i));
-    const { oben, unten } = this.kopf(sicht);
+    const { sicht, koepfe, tiefe, zuklappbar, aufklappbar } = this.spaltenSicht(auswahl, zeigen);
     const uebungZellen = (k, u) => `<td>${u?.runden || 0}</td><td>${u?.tage.size || 0}</td><td class="hint">${this.zeit(u?.sekunden)}</td>
       <td class="hint" title="${u?.zuhauseRunden || 0} Runden außerhalb der Schulzeit">${this.zeit(u?.zuhause)}</td>
       <td class="hint">${this.zuletzt(k.zuletzt)}</td>`;
@@ -1429,26 +1531,28 @@ const Musiktrainer = {
         ${mt.fehltAls6 ? 'Nicht Gespieltes zählt als 6.' : 'Nicht Gespieltes zählt nicht mit.'}
         ${offen ? `<strong>${offen}</strong> ${offen === 1 ? 'Kind hat' : 'Kinder haben'} noch offene Aufgaben (gelb).` : ''}
         ${leer ? `<button type="button" class="small" data-mt="leere-spalten" aria-pressed="${!!this.leereZeigen}"
-          title="Spalten, in denen noch kein Kind ein Ergebnis hat">${this.leereZeigen ? `${leer} leere ${leer === 1 ? 'Spalte' : 'Spalten'} ausblenden` : `${leer} leere ${leer === 1 ? 'Spalte' : 'Spalten'} einblenden`}</button>` : ''}</p>
+          title="Spalten, in denen noch kein Kind ein Ergebnis hat">${this.leereZeigen ? `${leer} leere ${leer === 1 ? 'Spalte' : 'Spalten'} ausblenden` : `${leer} leere ${leer === 1 ? 'Spalte' : 'Spalten'} einblenden`}</button>` : ''}
+        ${aufklappbar || zuklappbar ? `<button type="button" class="small" data-mt="alle-spalten" data-g="${aufklappbar ? 'auf' : 'zu'}"
+          title="Bereiche und Spiele mit ▸ zeigen den Durchschnitt ihrer Aufgaben – ein Klick auf den Kopf klappt sie auf">${aufklappbar ? 'Alle Aufgaben aufklappen' : 'Alle zuklappen'}</button>` : ''}</p>
       <div class="mt-tabelle-rahmen">
       <table class="mt-tabelle mt-notentabelle">
         <thead>
-          <tr>${sortKopf('name', 'Name')}${oben}
+          <tr>${sortKopf('name', 'Name')}${koepfe[0]}
             ${sortKopf('ergebnis', { note: 'Note', sterne: 'Sterne', prozent: 'Ø %', richtige: 'Richtige', punkte: 'Punkte' }[modus]).replace('class="', 'class="mt-gesamtkopf ')}
             ${sortKopf('runden', 'Runden', 'Runden in allen Spielen')}${sortKopf('tage', 'Tage', 'Tage, an denen das Kind angemeldet im music-trainer war')}
             ${sortKopf('zeit', 'Zeit', 'Übungszeit (gemessen seit 01.11.2026)')}${sortKopf('zuhause', 'Zuhause', 'Übungszeit außerhalb der Schulzeit (Mo–Fr 7:30–13:30 zählt als Schule)')}${sortKopf('zuletzt', 'Zuletzt')}</tr>
-          <tr>${unten}</tr>
+          ${koepfe.slice(1).map(r => `<tr>${r}</tr>`).join('')}
         </thead>
         <tbody>
           ${reihen.map(z => `<tr class="mt-kindzeile${z.gespielt < auswahl.length ? ' mt-ohne' : ''}" data-kind="${this.esc(z.s.id)}" title="Klicken für die Statistik">
             <td class="mt-name-zelle">${this.gesichtHtml(z.s)}<span>${this.esc(z.name)}</span></td>
-            ${z.bestwerte.map((v, i) => (zeigen(i) ? `<td>${this.zelle(v, auswahl[i].spiel, auswahl[i].stufe)}</td>` : '')).join('')}
+            ${sicht.map(c => `<td${c.art === 'stufe' ? '' : ' class="mt-gruppenzelle"'}>${this.spaltenZelle(z.bestwerte, c, mt)}</td>`).join('')}
             <td>${z.gesamt.html}</td>${uebungZellen(z.k, z.u)}
           </tr>`).join('')}
           ${fremd.map(k => `<tr class="mt-fremd">
             <td><span class="hint">${this.esc(k.benutzername)} – nicht mehr in der Klasse</span>
               <button class="small danger" data-mt="kind-loeschen" data-id="${k.id}" data-name="${this.esc(k.benutzername)}" title="Vom Server löschen">${Icons.raw('trash')}</button></td>
-            ${auswahl.map((a, i) => (zeigen(i) ? `<td>${this.zelle(werte[k.id]?.[a.schluessel], a.spiel, a.stufe, 'punkt')}</td>` : '')).join('')}
+            ${sicht.map(c => `<td>${this.spaltenZelle(auswahl.map(a => werte[k.id]?.[a.schluessel]), c, mt, 'punkt')}</td>`).join('')}
             <td></td>${uebungZellen(k, uebung[k.id])}
           </tr>`).join('')}
         </tbody>

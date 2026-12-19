@@ -55,6 +55,11 @@ mit „x von y Levels“; Antippen der Kopfzeile klappt nur auf (`katOffen`, loc
 damit beim Antippen nichts springt (Tom, 7.12.2026). „Alle Spiele zeigen“ wird bei voller Auswahl zu „Keine Spiele zeigen“ (`allesGewaehlt`).
 Daneben „Nach Lernpfad wählen“ (`lernpfadHtml`, Etappen wie `music-trainer/js/lernpfad.js`) und
 „Auswahl einklappen“ (`katZu`, zeigt nur eine Zeile mit der Auswahl).
+Notentabelle mit zusammengefassten Spalten (Tom, 19.12.2026): je Bereich erst eine Spalte mit dem Durchschnitt
+(▸ Ø aus n), Klick auf den Kopf klappt die Spiele auf, ein Spiel mit mehreren Stufen ebenso (`spaltenSicht`,
+`spaltenZelle`, gemerkt in `spaltenAuf`/localStorage, Knopf „Alle Aufgaben aufklappen“). Nur Ansicht: Die Note
+rechts zählt weiter jede Aufgabe einzeln. Grauer Ring = nicht alle Aufgaben darin gespielt. Das Scoreboard nutzt
+weiter `kopf()` mit allen Stufen.
 
 ## Beamer-Fenster (`js/bildschirm.js`, Tom 11.12.2026)
 Knopf „Auf den Beamer“ nur IM Vollbild oben mittig (`.bs-wechsel`, nur Chrome/Edge – Window Management API): öffnet
