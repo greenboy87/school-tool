@@ -3208,6 +3208,8 @@ dialog.noten-einzeln::backdrop { background: rgba(0, 0, 0, .55); }
 .mt-lp-schalter[aria-pressed="true"] { background: var(--active-soft); border-color: var(--accent); }
 .mt-lp-hinweis { margin: .1rem 0 .4rem; font-size: .78rem; }
 .mt-lp-lv { margin-left: .4rem; vertical-align: middle; }
+.mt-alle-zeile { margin-bottom: .35rem; }
+.mt-alle-zeile .mt-kat-chips .hint { font-size: .78rem; }
 /* Auswahl für die Note: [Lernpfad | Einzeln] wie im music-trainer – gleich breit, gewählt farbig (Tom, 19.12.2026) */
 .mt-ansicht-wahl { display: inline-grid; grid-template-columns: 1fr 1fr; padding: 3px; gap: 3px; border-radius: 999px;
   border: 1px solid var(--border); background: var(--input-bg); vertical-align: middle; }

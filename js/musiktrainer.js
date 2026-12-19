@@ -484,10 +484,6 @@ const Musiktrainer = {
         <div class="mt-kat-knoepfe">
           <button type="button" class="small mt-kat-klappe" data-mt="kat-klappe" aria-expanded="${!this.katZu}"
             title="Die Auswahl für die Note ein- oder ausklappen">${this.katZu ? 'Auswahl ändern' : 'Auswahl einklappen'}</button>
-          ${this.allesGewaehlt(k)
-            ? '<button type="button" class="small" data-mt="kat-alles" data-icon="list" aria-pressed="true" title="Nochmal drücken: alles abwählen">Keine Spiele zeigen</button>'
-            : '<button type="button" class="small" data-mt="kat-alles" data-icon="list" title="Alle Bereiche, Spiele und Stufen – zeigt, wer schon wo war">Alle Spiele zeigen</button>'}
-          ${vorher ? `<button type="button" class="small" data-mt="kat-zurueck" title="Die Auswahl von vor „Alle Spiele zeigen“ wiederherstellen">Vorige Auswahl</button>` : ''}
           <span class="mt-ansicht-wahl" role="group" aria-label="Auswahl für die Note">
             <button type="button" data-mt="lp-ansicht" data-wert="pfad" aria-pressed="${!!this.lpAnsicht}"
               title="Nach Etappen wählen wie im Lernpfad der Kinder">Lernpfad</button>
@@ -495,7 +491,8 @@ const Musiktrainer = {
               title="Einzeln nach Bereich, Spiel und Stufe wählen">Einzeln</button>
           </span>
         </div>
-        ${this.katZu ? `<p class="hint mt-kat-kurz">Gewählt: ${this.esc(this.kategorienText(mt))}</p>` : this.lpAnsicht ? this.lernpfadHtml(k) : `
+        ${this.katZu ? `<p class="hint mt-kat-kurz">Gewählt: ${this.esc(this.kategorienText(mt))}</p>` : this.lpAnsicht ? this.lernpfadHtml(k, vorher) : `
+        ${this.alleZeile(k, vorher)}
         <div class="mt-kat-karten">${bereiche.map(b => this.katKarte(k, b, chip, titel, gruppen)).join('')}</div>`}
       </div>`;
   },
@@ -642,7 +639,20 @@ const Musiktrainer = {
   /* Levelnummern neben den Etappen: standardmäßig aus, Schalter „Level zeigen“ (auf diesem Gerät gemerkt) */
   lpLevel: (() => { try { return localStorage.getItem('schooltool-mt-lp-level') === 'an'; } catch { return false; } })(),
 
-  lernpfadHtml(k) {
+  /* „Alle“ als erste Zeile der Auswahl statt eines eigenen Knopfs oben (Tom, 19.12.2026): antippen wählt alle
+     Kategorien, Spiele und Stufen an, nochmal tippen alles ab; „Vorige Auswahl“ holt die Wahl davor zurück */
+  alleZeile(k, vorher) {
+    const alle = this.allesGewaehlt(k);
+    const etwas = (k.bereiche || []).length > 0;
+    return `<div class="mt-kat-zeile mt-lp-zeile mt-alle-zeile">
+      <button type="button" class="mt-kat-titel mt-lp-bereich" data-mt="kat-alles" aria-pressed="${alle ? 'true' : etwas ? 'mixed' : 'false'}"
+        title="${alle ? 'Nochmal tippen: alles abwählen' : 'Alle Kategorien, Spiele und Stufen anwählen – zeigt, wer schon wo war'}">Alle</button>
+      <span class="mt-kat-chips"><span class="hint">${alle ? 'Alles gewählt – nochmal tippen wählt alles ab' : 'Alle Spiele und Stufen wählen'}</span>
+        ${vorher ? `<button type="button" class="small" data-mt="kat-zurueck" title="Die Auswahl von vor „Alle“ wiederherstellen">Vorige Auswahl</button>` : ''}</span>
+    </div>`;
+  },
+
+  lernpfadHtml(k, vorher) {
     const bereiche = [...new Set(MT_SPIELE.map(sp => sp.bereich))];
     const zustand = teile => {
       const n = teile.filter(t => this.lpAn(k, t)).length;
@@ -653,6 +663,7 @@ const Musiktrainer = {
         Halb gefüllt = nur ein Teil der Etappe ist gewählt.
         <button type="button" class="small mt-lp-schalter mt-lp-lv" data-mt="lp-lv" aria-pressed="${this.lpLevel}"
           title="Levelnummern (Lv. 1–5 …) neben den Etappen ein- oder ausblenden">Level zeigen</button></p>
+      ${this.alleZeile(k, vorher)}
       ${bereiche.map((b, nr) => {
         const etappen = this.lernpfad(b);
         const alle = etappen.flatMap(e => e.levels.flatMap(l => l.teile));
@@ -1524,12 +1535,6 @@ const Musiktrainer = {
     const mt = cls.musiktrainer;
     const { auswahl, zeilen, werte } = this.notenZeilen(cls);
     const tage = Number(this.filter.zeitraum);
-    if (!auswahl.length) {
-      // Aufgaben mit Frist auch ohne Auswahl für die Note zeigen (Tom, 19.12.2026: „wo finde ich die?“)
-      ziel.innerHTML = `${this.aufgabenHtml(cls)}<p class="hint">Oben mindestens einen Bereich, ein Spiel und eine Stufe wählen.</p>`;
-      Icons.hydrate(ziel);
-      return;
-    }
     const uebung = this.uebung(tage);
     const modus = this.modus();
     // Pseudonyme auf dem Server, die es in der Klasse nicht mehr gibt – zum Löschen am Ende
@@ -1574,7 +1579,8 @@ const Musiktrainer = {
         return s ? this.name(s) : '';
       })}
       ${this.meineNoteHinweis(cls)}
-      <p class="hint">${this.score ? 'Score' : 'Note'} je Aufgabe ${tage ? `aus den letzten ${tage} Tagen` : 'insgesamt'}.
+      ${!auswahl.length ? `<p class="hint">Noch nichts für die Note gewählt – oben Kategorien oder Etappen antippen. Runden, Tage und Übungszeit stehen trotzdem da.</p>` : ''}
+      <p class="hint"${auswahl.length ? '' : ' hidden'}>${this.score ? 'Score' : 'Note'} je Aufgabe ${tage ? `aus den letzten ${tage} Tagen` : 'insgesamt'}.
         ${mt.fehltAls6 ? 'Nicht Gespieltes zählt als 6.' : 'Nicht Gespieltes zählt nicht mit.'}
         ${offen ? `<strong>${offen}</strong> ${offen === 1 ? 'Kind hat' : 'Kinder haben'} noch offene Aufgaben (gelb).` : ''}
         ${leer ? `<button type="button" class="small" data-mt="leere-spalten" aria-pressed="${!!this.leereZeigen}"
