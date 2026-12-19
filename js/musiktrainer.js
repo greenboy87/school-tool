@@ -455,6 +455,13 @@ const Musiktrainer = {
     return [...new Set(lang.flatMap(sp => this.reihe(sp)))].map(i => ({ i, name: namen(i)[0], titel: '' }));
   },
 
+  /* Knopf mit zwei Beschriftungen: beide liegen übereinander, nur eine ist sichtbar – so ist der Knopf immer
+     so breit wie die längere und rückt beim Umschalten nicht unter der Maus weg (Tom, 19.12.2026: „einfach
+     durchklicken können, ohne die Maus wieder bewegen zu müssen“) */
+  zweiText(ersteZeigen, erste, zweite) {
+    return `<span class="mt-zwei"><span${ersteZeigen ? '' : ' class="weg" aria-hidden="true"'}>${erste}</span><span${ersteZeigen ? ' class="weg" aria-hidden="true"' : ''}>${zweite}</span></span>`;
+  },
+
   kategorienHtml(mt) {
     const k = this.kategorien(mt);
     const bereiche = [...new Set(MT_SPIELE.map(sp => sp.bereich))];
@@ -483,7 +490,7 @@ const Musiktrainer = {
       <div class="mt-kategorien">
         <div class="mt-kat-knoepfe">
           <button type="button" class="small mt-kat-klappe" data-mt="kat-klappe" aria-expanded="${!this.katZu}"
-            title="Die Auswahl für die Note ein- oder ausklappen">${this.katZu ? 'Auswahl ändern' : 'Auswahl einklappen'}</button>
+            title="Die Auswahl für die Note ein- oder ausklappen">${this.zweiText(this.katZu, 'Auswahl ändern', 'Auswahl einklappen')}</button>
           <span class="mt-ansicht-wahl" role="group" aria-label="Auswahl für die Note">
             <button type="button" data-mt="lp-ansicht" data-wert="pfad" aria-pressed="${!!this.lpAnsicht}"
               title="Nach Etappen wählen wie im Lernpfad der Kinder">Lernpfad</button>
@@ -692,10 +699,15 @@ const Musiktrainer = {
     const sel = anker?.closest ? attr.filter(a => anker.hasAttribute(a))
       .map(a => `[${a}="${CSS.escape(anker.getAttribute(a))}"]`).join('') : '';
     if (!sel || !anker.isConnected) return () => {};
-    const oben = anker.getBoundingClientRect().top;
+    const { top: oben, left: links } = anker.getBoundingClientRect();
     return (wurzel = document) => {
       const treffer = wurzel.querySelectorAll(sel);
       if (treffer.length !== 1) return;
+      // Waagrecht: Die Tabelle scrollt in ihrem Rahmen; nach dem Neuzeichnen stand sie wieder am Anfang
+      // und der Spaltenkopf rückte unter der Maus weg (Tom, 19.12.2026)
+      const rahmen = treffer[0].closest('.mt-tabelle-rahmen');
+      const dx = treffer[0].getBoundingClientRect().left - links;
+      if (rahmen && Math.abs(dx) > 0.5) rahmen.scrollLeft += dx;
       const d = treffer[0].getBoundingClientRect().top - oben;
       if (Math.abs(d) > 0.5) window.scrollBy(0, d);
     };
@@ -847,9 +859,9 @@ const Musiktrainer = {
       return this.katNeu(b);
     }
     if (aktion === 'lp-ansicht') {
-      const pfadAn = b.dataset.wert === 'pfad';
-      if (pfadAn === !!this.lpAnsicht) return;
-      this.lpAnsicht = pfadAn;
+      // Jeder Klick schaltet um, auch auf die gewählte Hälfte – so kann man an derselben Stelle hin- und
+      // zurückklicken (Tom, 19.12.2026)
+      this.lpAnsicht = !this.lpAnsicht;
       localStorage.setItem('schooltool-mt-lernpfad', this.lpAnsicht ? 'an' : 'aus');
       return this.katNeu(b);
     }
@@ -1345,12 +1357,13 @@ const Musiktrainer = {
       });
     });
     const tiefe = Math.max(1, ...sicht.map(c => c.ebene));
-    const pfeil = () => '<span class="mt-klapp" aria-hidden="true">▾</span>';
-    const anzahl = n => `<span class="mt-anzahl"><span class="mt-klapp" aria-hidden="true">▸</span>Ø aus ${n}</span>`;
+    // Pfeil und Name stehen zu und offen an derselben Stelle (oben links, eine Zeile), damit man mit der Maus
+    // an derselben Stelle wieder zuklappen kann (Tom, 19.12.2026); „Ø aus n“ steht im Tooltip
+    const pfeil = zu => `<span class="mt-klapp" aria-hidden="true">${zu ? '▸' : '▾'}</span>`;
     const klappKopf = (key, zu, n, rowspan, colspan, inhalt, titel, extra = '') =>
       `<th${rowspan > 1 ? ` rowspan="${rowspan}"` : ''}${colspan > 1 ? ` colspan="${colspan}"` : ''} class="mt-gruppenkopf ${extra}${zu ? ' zu' : ''}"
         data-mt="spalte-auf" data-g="${this.esc(key)}" aria-expanded="${!zu}"
-        title="${this.esc(`${titel} – ${zu ? `Durchschnitt aus ${n} Aufgaben, klicken zum Aufklappen` : 'klicken zum Zuklappen'}`)}">${zu ? `${inhalt}${anzahl(n)}` : `${pfeil(false)}${inhalt}`}</th>`;
+        title="${this.esc(`${titel} – ${zu ? `Ø aus ${n} Aufgaben, klicken zum Aufklappen` : 'klicken zum Zuklappen'}`)}">${pfeil(zu)}${inhalt}${zu ? '<span class="mt-schnitt" aria-hidden="true"> Ø</span>' : ''}</th>`;
     const zeilen = Array.from({ length: tiefe }, () => []);
     const gruppen = [];
     sicht.forEach(c => { const g = gruppen[gruppen.length - 1]; if (g?.b === c.b) g.spalten.push(c); else gruppen.push({ b: c.b, spalten: [c] }); });
@@ -1584,9 +1597,9 @@ const Musiktrainer = {
         ${mt.fehltAls6 ? 'Nicht Gespieltes zählt als 6.' : 'Nicht Gespieltes zählt nicht mit.'}
         ${offen ? `<strong>${offen}</strong> ${offen === 1 ? 'Kind hat' : 'Kinder haben'} noch offene Aufgaben (gelb).` : ''}
         ${leer ? `<button type="button" class="small" data-mt="leere-spalten" aria-pressed="${!!this.leereZeigen}"
-          title="Spalten, in denen noch kein Kind ein Ergebnis hat">${this.leereZeigen ? `${leer} leere ${leer === 1 ? 'Spalte' : 'Spalten'} ausblenden` : `${leer} leere ${leer === 1 ? 'Spalte' : 'Spalten'} einblenden`}</button>` : ''}
+          title="Spalten, in denen noch kein Kind ein Ergebnis hat">${this.zweiText(this.leereZeigen, `${leer} leere ${leer === 1 ? 'Spalte' : 'Spalten'} ausblenden`, `${leer} leere ${leer === 1 ? 'Spalte' : 'Spalten'} einblenden`)}</button>` : ''}
         ${aufklappbar || zuklappbar ? `<button type="button" class="small" data-mt="alle-spalten" data-g="${aufklappbar ? 'auf' : 'zu'}"
-          title="Bereiche und Spiele mit ▸ zeigen den Durchschnitt ihrer Aufgaben – ein Klick auf den Kopf klappt sie auf">${aufklappbar ? 'Alle Aufgaben aufklappen' : 'Alle zuklappen'}</button>` : ''}</p>
+          title="Bereiche und Spiele mit ▸ zeigen den Durchschnitt ihrer Aufgaben – ein Klick auf den Kopf klappt sie auf">${this.zweiText(aufklappbar, 'Alle Aufgaben aufklappen', 'Alle zuklappen')}</button>` : ''}</p>
       <div class="mt-tabelle-rahmen">
       <table class="mt-tabelle mt-notentabelle">
         <thead>

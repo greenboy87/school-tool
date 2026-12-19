@@ -2860,7 +2860,9 @@ button.plan-thema-wort.folge { color: var(--muted); font-style: normal; font-wei
 .mt-aufgabe-wer p { margin: .2rem 0; font-size: .85rem; }
 .mt-aufgabe-neu { margin-top: .4rem; flex-wrap: wrap; }
 /* Zusammengefasste Spalten: Bereich bzw. Spiel als Durchschnitt, Klick klappt auf */
-.mt-gruppenkopf { cursor: pointer; user-select: none; white-space: normal !important; line-height: 1.15; padding: .25rem .35rem !important; }
+.mt-gruppenkopf { cursor: pointer; user-select: none; white-space: nowrap !important; line-height: 1.15; padding: .25rem .35rem !important;
+  text-align: left !important; vertical-align: top !important; }
+.mt-schnitt { color: var(--muted); font-weight: 400; }
 .mt-gruppenkopf.bereich { font-size: .78rem; border-bottom: 2px solid var(--accent-soft, var(--border)) !important; }
 .mt-gruppenkopf:hover { color: var(--accent); }
 .mt-gruppenkopf.zu { background: color-mix(in srgb, var(--accent) 8%, transparent); border-radius: 8px 8px 0 0; min-width: 3.6rem; }
@@ -3209,6 +3211,9 @@ dialog.noten-einzeln::backdrop { background: rgba(0, 0, 0, .55); }
 .mt-lp-hinweis { margin: .1rem 0 .4rem; font-size: .78rem; }
 .mt-lp-lv { margin-left: .4rem; vertical-align: middle; }
 .mt-alle-zeile { margin-bottom: .35rem; }
+.mt-zwei { display: inline-grid; }
+.mt-zwei > span { grid-area: 1 / 1; text-align: center; }
+.mt-zwei > .weg { visibility: hidden; }
 .mt-alle-zeile .mt-kat-chips .hint { font-size: .78rem; }
 /* Auswahl für die Note: [Lernpfad | Einzeln] wie im music-trainer – gleich breit, gewählt farbig (Tom, 19.12.2026) */
 .mt-ansicht-wahl { display: inline-grid; grid-template-columns: 1fr 1fr; padding: 3px; gap: 3px; border-radius: 999px;
