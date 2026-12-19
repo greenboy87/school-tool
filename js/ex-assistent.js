@@ -21,6 +21,7 @@ const ExAssistent = {
     };
     document.getElementById('btn-klasse-ex-schreiben')?.addEventListener('click', () => ausKlasse('schreiben'));
     document.getElementById('btn-klasse-ex-korrigieren')?.addEventListener('click', () => ausKlasse('korrigieren'));
+    document.getElementById('btn-klasse-ex-bibliothek')?.addEventListener('click', () => ausKlasse('bibliothek'));
     const dlg = document.getElementById('ex-assistent');
     dlg.addEventListener('click', e => {
       if (e.target === dlg) { dlg.close(); return; }          // Klick auf den Hintergrund

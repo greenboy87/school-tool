@@ -86,3 +86,5 @@ versucht `window.close()`). Sonst nach 0,6 s wie bisher. `Stundenplan` wartet, s
 Knopf „Ex-Assistent“ oben im Reiter Exen: Dialog mit Schritten Klasse → Ex (+ Nummer) → Zeit → Anwesenheit → Übersicht.
 Er hat keine eigene Start-Logik, sondern füllt die Felder von „Ex starten“ (ExSitzung) und ruft am Ende `ExSitzung.warteraumOeffnen()`.
 Neue Felder in „Ex starten“ deshalb auch im Assistenten ergänzen. Ein offenes Nachschreiben bricht er beim Öffnen ab.
+In der Klassenansicht gibt es dazu den Unterreiter „Exen“ mit drei Kacheln (Schreiben → Assistent mit Klasse, Korrigieren, Bibliothek).
+Keine Ex-Knöpfe im Klassenkopf (Tom fand das unschön, 19.12.2026).
