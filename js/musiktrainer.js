@@ -488,8 +488,12 @@ const Musiktrainer = {
             ? '<button type="button" class="small" data-mt="kat-alles" data-icon="list" aria-pressed="true" title="Nochmal drücken: alles abwählen">Keine Spiele zeigen</button>'
             : '<button type="button" class="small" data-mt="kat-alles" data-icon="list" title="Alle Bereiche, Spiele und Stufen – zeigt, wer schon wo war">Alle Spiele zeigen</button>'}
           ${vorher ? `<button type="button" class="small" data-mt="kat-zurueck" title="Die Auswahl von vor „Alle Spiele zeigen“ wiederherstellen">Vorige Auswahl</button>` : ''}
-          <button type="button" class="small mt-lp-schalter" data-mt="lp-ansicht" aria-pressed="${this.lpAnsicht}"
-            title="Auswahl nach Etappen wie im Lernpfad der Kinder – oder einzeln nach Bereich, Spiel und Stufe">${this.lpAnsicht ? 'Einzeln wählen' : 'Nach Lernpfad wählen'}</button>
+          <span class="mt-ansicht-wahl" role="group" aria-label="Auswahl für die Note">
+            <button type="button" data-mt="lp-ansicht" data-wert="pfad" aria-pressed="${!!this.lpAnsicht}"
+              title="Nach Etappen wählen wie im Lernpfad der Kinder">Lernpfad</button>
+            <button type="button" data-mt="lp-ansicht" data-wert="einzeln" aria-pressed="${!this.lpAnsicht}"
+              title="Einzeln nach Bereich, Spiel und Stufe wählen">Einzeln</button>
+          </span>
         </div>
         ${this.katZu ? `<p class="hint mt-kat-kurz">Gewählt: ${this.esc(this.kategorienText(mt))}</p>` : this.lpAnsicht ? this.lernpfadHtml(k) : `
         <div class="mt-kat-karten">${bereiche.map(b => this.katKarte(k, b, chip, titel, gruppen)).join('')}</div>`}
@@ -672,7 +676,7 @@ const Musiktrainer = {
      Knopfs; die zurückgegebene Funktion scrollt nach dem Neuzeichnen so, dass er wieder dort steht.
      Nur ein eindeutiger Treffer taugt als Anker; kein focus() – der Fokusrahmen sah aus wie „gewählt“. */
   ankerMerken(anker) {
-    const attr = ['data-mt', 'data-sort', 'data-b', 'data-e', 'data-zeile', 'data-kat', 'value', 'data-bereich', 'data-spiel', 'data-g',
+    const attr = ['data-mt', 'data-wert', 'data-sort', 'data-b', 'data-e', 'data-zeile', 'data-kat', 'value', 'data-bereich', 'data-spiel', 'data-g',
       'data-mt-score', 'data-score-art', 'data-mt-option', 'data-filter'];
     const sel = anker?.closest ? attr.filter(a => anker.hasAttribute(a))
       .map(a => `[${a}="${CSS.escape(anker.getAttribute(a))}"]`).join('') : '';
@@ -832,7 +836,9 @@ const Musiktrainer = {
       return this.katNeu(b);
     }
     if (aktion === 'lp-ansicht') {
-      this.lpAnsicht = !this.lpAnsicht;
+      const pfadAn = b.dataset.wert === 'pfad';
+      if (pfadAn === !!this.lpAnsicht) return;
+      this.lpAnsicht = pfadAn;
       localStorage.setItem('schooltool-mt-lernpfad', this.lpAnsicht ? 'an' : 'aus');
       return this.katNeu(b);
     }
@@ -1519,7 +1525,9 @@ const Musiktrainer = {
     const { auswahl, zeilen, werte } = this.notenZeilen(cls);
     const tage = Number(this.filter.zeitraum);
     if (!auswahl.length) {
-      ziel.innerHTML = '<p class="hint">Oben mindestens einen Bereich, ein Spiel und eine Stufe wählen.</p>';
+      // Aufgaben mit Frist auch ohne Auswahl für die Note zeigen (Tom, 19.12.2026: „wo finde ich die?“)
+      ziel.innerHTML = `${this.aufgabenHtml(cls)}<p class="hint">Oben mindestens einen Bereich, ein Spiel und eine Stufe wählen.</p>`;
+      Icons.hydrate(ziel);
       return;
     }
     const uebung = this.uebung(tage);

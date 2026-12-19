@@ -3208,6 +3208,13 @@ dialog.noten-einzeln::backdrop { background: rgba(0, 0, 0, .55); }
 .mt-lp-schalter[aria-pressed="true"] { background: var(--active-soft); border-color: var(--accent); }
 .mt-lp-hinweis { margin: .1rem 0 .4rem; font-size: .78rem; }
 .mt-lp-lv { margin-left: .4rem; vertical-align: middle; }
+/* Auswahl für die Note: [Lernpfad | Einzeln] wie im music-trainer – gleich breit, gewählt farbig (Tom, 19.12.2026) */
+.mt-ansicht-wahl { display: inline-grid; grid-template-columns: 1fr 1fr; padding: 3px; gap: 3px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--input-bg); vertical-align: middle; }
+.mt-ansicht-wahl button { min-height: 0; height: 1.9rem; padding: 0 .9rem; border: 0; border-radius: 999px; background: transparent;
+  color: var(--muted); font: inherit; font-size: .85rem; font-weight: 700; white-space: nowrap; box-shadow: none; cursor: pointer; }
+.mt-ansicht-wahl button:hover { color: var(--text); background: var(--hover); }
+.mt-ansicht-wahl button[aria-pressed="true"] { background: var(--accent-grad); color: var(--on-accent); }
 .mt-lp-zeile + .mt-lp-zeile { margin-top: .25rem; }
 .mt-lp-bereich { min-width: 9.5rem; font: inherit; font-size: .78rem; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
 .mt-lp-bereich[aria-pressed="true"] { color: var(--accent); font-weight: 700; }
