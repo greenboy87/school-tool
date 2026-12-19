@@ -3507,3 +3507,50 @@ dialog.mt-noten-dialog::backdrop { background: rgba(8, 4, 24, .55); }
 .plan-ansicht-knopf { min-width: 4.6rem; justify-content: center; }
 .plan-nav-titel { display: inline-block; min-width: 13.5rem; white-space: nowrap; }
 @media (max-width: 600px) { .plan-nav-titel { min-width: 0; } }
+
+/* Ex-Assistent (js/ex-assistent.js) */
+.ex-assistent-knopf { white-space: nowrap; }
+dialog.ex-assistent {
+  width: min(720px, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); overflow-y: auto;
+  padding: 1rem 1.3rem 1.2rem; border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--card-solid); color: var(--text);
+}
+dialog.ex-assistent::backdrop { background: rgba(0, 0, 0, .55); }
+.exa-kopf { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.exa-kopf h2 { margin: 0; font-size: 1.3rem; }
+.exa-schritte { display: flex; flex-wrap: wrap; gap: .35rem; margin: .8rem 0 1rem; }
+.exa-punkt { min-height: 0; padding: .3rem .7rem; font-size: .85rem; border-radius: 999px; background: none; border: 1px solid var(--border); color: var(--muted); box-shadow: none; }
+.exa-punkt .exa-nr { display: inline-grid; place-items: center; width: 1.3rem; height: 1.3rem; margin-right: .3rem; border-radius: 50%; background: var(--hover); font-size: .75rem; font-weight: 700; }
+.exa-punkt.erreicht { color: var(--text); }
+.exa-punkt.aktiv { border-color: var(--accent); background: var(--accent-soft); color: #4c1d95; font-weight: 700; }
+.exa-punkt:disabled { opacity: .5; cursor: default; }
+.exa-seite { min-height: 220px; }
+.exa-seite h3 { margin: 0 0 .7rem; font-size: 1.1rem; }
+.exa-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: .5rem; }
+.exa-wahl { min-height: 3rem; font-size: 1.05rem; font-weight: 600; }
+.exa-wahl.exa-test { grid-column: 1 / -1; justify-self: start; min-height: 0; font-weight: 400; font-size: .9rem; }
+.exa-wahl.gewaehlt, .exa-ex.gewaehlt { border-color: var(--accent); background: var(--accent-soft); color: #4c1d95; }
+.exa-wahl.gewaehlt .hint, .exa-ex.gewaehlt .hint { color: #5b3a9e; }
+.exa-ex-liste { display: flex; flex-direction: column; gap: .4rem; max-height: 300px; overflow-y: auto; margin-bottom: .9rem; }
+.exa-ex { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: .1rem; padding: .5rem .8rem; }
+.exa-ex-titel { font-weight: 700; }
+.exa-feld { display: flex; flex-direction: column; gap: .25rem; font-size: .9rem; margin: .3rem 0 .6rem; }
+.exa-feld input[type=number] { width: 6rem; }
+.exa-haken { display: flex; gap: .5rem; align-items: center; margin: .35rem 0; }
+.exa-warnung { margin: .2rem 0; padding: .5rem .7rem; border: 1px solid #d97706; border-radius: var(--radius-sm); background: rgba(217, 119, 6, .12); }
+.exa-warnung-text { color: #d97706; font-weight: 600; }
+.exa-schueler-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .35rem; margin-top: .6rem; }
+.exa-schueler { display: flex; justify-content: flex-start; gap: .5rem; min-height: 0; padding: .45rem .6rem; text-align: left; box-shadow: none; }
+.exa-schueler .nr { min-width: 1.6rem; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.exa-schueler .name { flex: 1; }
+.exa-schueler .exa-status { margin-left: auto; font-size: .75rem; font-weight: 700; color: var(--muted); }
+.exa-schueler.fehlt { opacity: .6; border-style: dashed; }
+.exa-schueler.fehlt .name { text-decoration: line-through; }
+.exa-schueler.fehlt .exa-status { color: #d97706; }
+.exa-uebersicht { width: 100%; border-collapse: collapse; margin-bottom: .6rem; }
+.exa-uebersicht th, .exa-uebersicht td { padding: .45rem .5rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+.exa-uebersicht th { width: 7.5rem; color: var(--muted); font-weight: 600; }
+.exa-uebersicht td:last-child { width: 1%; white-space: nowrap; }
+.exa-fuss { display: flex; justify-content: space-between; gap: 1rem; margin-top: 1.1rem; padding-top: .8rem; border-top: 1px solid var(--border); }
+:root[data-theme="light"] .exa-punkt.aktiv, :root[data-theme="light"] .exa-wahl.gewaehlt, :root[data-theme="light"] .exa-ex.gewaehlt { color: #fff; }
+:root[data-theme="light"] .exa-wahl.gewaehlt .hint, :root[data-theme="light"] .exa-ex.gewaehlt .hint { color: rgba(255, 255, 255, .85); }

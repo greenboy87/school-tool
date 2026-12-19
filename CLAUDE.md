@@ -73,3 +73,8 @@ Das Lesezeichen springt im Schulmanager-Tab zurück ins School-Tool (`#plan&ipad
 fragt er per `BroadcastChannel('school-tool-tabs')` (Ende von `js/ipad-buchen.js`), ob ein entsperrter Tab offen ist.
 Wenn ja: Anker dorthin (`location.hash`), selbst `location.replace('uebergeben.html')` (Seite ohne School-Tool-Code,
 versucht `window.close()`). Sonst nach 0,6 s wie bisher. `Stundenplan` wartet, solange `IpadBuchen.uebergibt` gilt.
+
+## Ex-Assistent (`js/ex-assistent.js`, Tom 19.12.2026)
+Knopf „Ex-Assistent“ oben im Reiter Exen: Dialog mit Schritten Klasse → Ex (+ Nummer) → Zeit → Anwesenheit → Übersicht.
+Er hat keine eigene Start-Logik, sondern füllt die Felder von „Ex starten“ (ExSitzung) und ruft am Ende `ExSitzung.warteraumOeffnen()`.
+Neue Felder in „Ex starten“ deshalb auch im Assistenten ergänzen. Ein offenes Nachschreiben bricht er beim Öffnen ab.
