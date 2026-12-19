@@ -3207,6 +3207,7 @@ dialog.noten-einzeln::backdrop { background: rgba(0, 0, 0, .55); }
 /* Auswahl nach Lernpfad: Etappen je Kategorie, an / teilweise / aus */
 .mt-lp-schalter[aria-pressed="true"] { background: var(--active-soft); border-color: var(--accent); }
 .mt-lp-hinweis { margin: .1rem 0 .4rem; font-size: .78rem; }
+.mt-lp-lv { margin-left: .4rem; vertical-align: middle; }
 .mt-lp-zeile + .mt-lp-zeile { margin-top: .25rem; }
 .mt-lp-bereich { min-width: 9.5rem; font: inherit; font-size: .78rem; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
 .mt-lp-bereich[aria-pressed="true"] { color: var(--accent); font-weight: 700; }

@@ -630,6 +630,14 @@ const Musiktrainer = {
     if (ids.every(id => k.ohne.includes(id))) bereichWeg();
   },
 
+  /* Kurze Etappen-Namen, damit jede Kategorie in eine Zeile passt (Tom, 19.12.2026); der volle Name steht im title */
+  etappeKurz(name) {
+    return String(name).replace(/^Junior\b/, 'Jun.').replace(/^Anfänger\b/, 'Anf.')
+      .replace(/^Fortgeschritten\b/, 'Fortg.').replace(/^Etappe\b/, 'Et.');
+  },
+  /* Levelnummern neben den Etappen: standardmäßig aus, Schalter „Level zeigen“ (auf diesem Gerät gemerkt) */
+  lpLevel: (() => { try { return localStorage.getItem('schooltool-mt-lp-level') === 'an'; } catch { return false; } })(),
+
   lernpfadHtml(k) {
     const bereiche = [...new Set(MT_SPIELE.map(sp => sp.bereich))];
     const zustand = teile => {
@@ -638,7 +646,9 @@ const Musiktrainer = {
     };
     return `<div class="mt-lp">
       <p class="hint mt-lp-hinweis">Wie im Lernpfad der Kinder: Etappe antippen wählt sie für die Note an oder ab, die Kategorie wählt alle Etappen.
-        Halb gefüllt = nur ein Teil der Etappe ist gewählt.</p>
+        Halb gefüllt = nur ein Teil der Etappe ist gewählt.
+        <button type="button" class="small mt-lp-schalter mt-lp-lv" data-mt="lp-lv" aria-pressed="${this.lpLevel}"
+          title="Levelnummern (Lv. 1–5 …) neben den Etappen ein- oder ausblenden">Level zeigen</button></p>
       ${bereiche.map((b, nr) => {
         const etappen = this.lernpfad(b);
         const alle = etappen.flatMap(e => e.levels.flatMap(l => l.teile));
@@ -647,7 +657,7 @@ const Musiktrainer = {
             title="Alle Etappen von ${this.esc(b)} an- oder abwählen">${this.esc(b)}</button>
           <span class="mt-kat-chips">${etappen.map((e, j) => `<button type="button" class="mt-chip mt-lp-etappe" data-mt="lp-etappe" data-b="${nr}" data-e="${j}"
             aria-pressed="${zustand(e.levels.flatMap(l => l.teile))}" title="${this.esc(e.levels.map((l, x) => `${e.von + x}. ${l.titel}`).join('\n'))}">
-            ${this.esc(e.name)}<span class="hint">${e.von === e.bis ? `Lv. ${e.von}` : `Lv. ${e.von}–${e.bis}`}</span></button>`).join('')}</span>
+            <span title="${this.esc(e.name)}">${this.esc(this.etappeKurz(e.name))}</span>${this.lpLevel ? `<span class="hint">${e.von === e.bis ? `Lv. ${e.von}` : `Lv. ${e.von}–${e.bis}`}</span>` : ''}</button>`).join('')}</span>
         </div>`;
       }).join('')}
     </div>`;
@@ -718,7 +728,7 @@ const Musiktrainer = {
   },
 
   // Umschalter, nach denen neu gezeichnet wird: Der Knopf bleibt, wo er war
-  HALTEN: ['spalte-auf', 'alle-spalten', 'leere-spalten', 'lp-ansicht', 'kat-klappe', 'kat-zurueck', 'lp-etappe', 'lp-bereich'],
+  HALTEN: ['spalte-auf', 'alle-spalten', 'leere-spalten', 'lp-ansicht', 'kat-klappe', 'kat-zurueck', 'lp-etappe', 'lp-bereich', 'lp-lv'],
 
   async klick(e) {
     const k = e.target.closest?.('[data-sort], [data-mt]');
@@ -814,6 +824,11 @@ const Musiktrainer = {
     if (aktion === 'kat-klappe') {
       this.katZu = !this.katZu;
       localStorage.setItem('schooltool-mt-auswahl-zu', this.katZu ? 'ja' : 'nein');
+      return this.katNeu(b);
+    }
+    if (aktion === 'lp-lv') {
+      this.lpLevel = !this.lpLevel;
+      try { localStorage.setItem('schooltool-mt-lp-level', this.lpLevel ? 'an' : 'aus'); } catch { /* egal */ }
       return this.katNeu(b);
     }
     if (aktion === 'lp-ansicht') {
