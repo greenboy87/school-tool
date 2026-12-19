@@ -3585,3 +3585,5 @@ dialog.ex-assistent::backdrop { background: rgba(0, 0, 0, .55); }
 .ex-qr-zeile { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: .4rem 2.5rem; font-size: clamp(1.6rem, 4vw, 3.4rem); }
 .ex-qr-adresse { color: var(--muted); }
 .ex-qr-code strong { letter-spacing: .08em; color: var(--accent); }
+/* „Klasse löschen“ ganz unten in der Schülerliste, nicht im Kopf (Tom, 19.12.2026) */
+.klasse-loeschen-zeile { display: flex; justify-content: flex-end; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border); }
