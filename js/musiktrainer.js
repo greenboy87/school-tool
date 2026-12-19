@@ -647,7 +647,7 @@ const Musiktrainer = {
             title="Alle Etappen von ${this.esc(b)} an- oder abwählen">${this.esc(b)}</button>
           <span class="mt-kat-chips">${etappen.map((e, j) => `<button type="button" class="mt-chip mt-lp-etappe" data-mt="lp-etappe" data-b="${nr}" data-e="${j}"
             aria-pressed="${zustand(e.levels.flatMap(l => l.teile))}" title="${this.esc(e.levels.map((l, x) => `${e.von + x}. ${l.titel}`).join('\n'))}">
-            ${this.esc(e.name)}<span class="hint">${e.von === e.bis ? `Level ${e.von}` : `Level ${e.von}–${e.bis}`}</span></button>`).join('')}</span>
+            ${this.esc(e.name)}<span class="hint">${e.von === e.bis ? `Lv. ${e.von}` : `Lv. ${e.von}–${e.bis}`}</span></button>`).join('')}</span>
         </div>`;
       }).join('')}
     </div>`;
