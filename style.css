@@ -3555,3 +3555,7 @@ dialog.ex-assistent::backdrop { background: rgba(0, 0, 0, .55); }
 :root[data-theme="light"] .exa-punkt.aktiv, :root[data-theme="light"] .exa-wahl.gewaehlt, :root[data-theme="light"] .exa-ex.gewaehlt { color: #fff; }
 :root[data-theme="light"] .exa-wahl.gewaehlt .hint, :root[data-theme="light"] .exa-ex.gewaehlt .hint { color: rgba(255, 255, 255, .85); }
 .klasse-ex-knoepfe { display: inline-flex; gap: .4rem; }
+/* Ex: QR-Code am Beamer (ExSitzung.qrAmBeamer) – Adresse und Code unter dem QR-Code */
+.ex-qr-zeile { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: .4rem 2.5rem; font-size: clamp(1.6rem, 4vw, 3.4rem); }
+.ex-qr-adresse { color: var(--muted); }
+.ex-qr-code strong { letter-spacing: .08em; color: var(--accent); }

@@ -54,7 +54,7 @@ const ExSitzung = {
       const b = e.target.closest('button[data-aktion]');
       if (b) this.aktion(b.dataset.aktion, b.dataset.uid, b.dataset.nr);
     });
-    document.getElementById('btn-ex-beamer').addEventListener('click', () => this.beamer());
+    document.getElementById('btn-ex-beamer').addEventListener('click', () => this.qrAmBeamer());
     document.getElementById('btn-ex-abbrechen').addEventListener('click', () => this.abbrechen());
     document.getElementById('ex-warteraum').addEventListener('click', e => {
       const b = e.target.closest('button[data-aktion]');
@@ -493,6 +493,7 @@ const ExSitzung = {
       qr.dataset.link = link;
       // Anwesenheit geändert („Doch da“, „fehlt“): das offene Beamerfenster mitziehen
       if (neu && this.beamerFenster && !this.beamerFenster.closed) this.beamer();
+      if (neu && document.getElementById('ex-beamer-qr')?.closest('.mt-beamer:not([hidden])')) this.qrAmBeamer();
     }
     document.getElementById('btn-ex-abbrechen').hidden = i.status !== 'warteraum';
     this.warteraumZeichnen();
@@ -990,6 +991,38 @@ const ExSitzung = {
   /* ---------- Großansicht für die Leinwand ---------- */
   /* Beamer: nur der QR-Code, so groß wie es geht, im Farbschimmer der Seite.
      Kein Titel – die Klasse soll vorher nicht sehen, was drankommt. Klick schaltet Vollbild. */
+  /* QR-Code groß im Vollbild – dieselbe Ansicht wie beim music-trainer („Nur QR-Code am
+     Beamer“), also auch mit dem Knopf „Auf den Beamer“ (js/bildschirm.js). Dazu Adresse und Code
+     für alle, deren Kamera nicht will. Esc oder ✕ schließt. */
+  qrAmBeamer() {
+    if (!this.code || !this.info || typeof Musiktrainer === 'undefined') return;
+    const i = this.info, esc = s => Band.esc(s == null ? '' : String(s));
+    Musiktrainer.qrSeite = null;
+    const b = Musiktrainer.beamerEbene();
+    const adresse = this.link().replace(/^https?:\/\//, '').replace(/\?s=.*$/, '');
+    b.innerHTML = `<div class="mt-nurqr-ansicht ex-qr-ansicht">
+      <div class="mt-beamer-kopf">
+        <div>
+          <h2>${esc(i.klasse)} · ${esc(i.exNummer)}. ${esc(i.art || 'Ex')}${i.nachschreiben ? ' · Nachschreiben' : ''}</h2>
+          <p>QR-Code scannen – oder die Adresse öffnen und den Code eingeben.</p>
+        </div>
+        <button class="mt-beamer-zu" title="Schließen (Esc)">${Icons.raw('x')}</button>
+      </div>
+      <div class="mt-nurqr-mitte">
+        <div class="mt-allgemein-qr mt-nurqr-bild" id="ex-beamer-qr"></div>
+        <div class="ex-qr-zeile"><span class="ex-qr-adresse">${esc(adresse)}</span>
+          <span class="ex-qr-code">Code <strong>${esc(this.code.replace(/(\d{3})(\d{3})/, '$1 $2'))}</strong></span></div>
+      </div>
+    </div>`;
+    const feld = document.getElementById('ex-beamer-qr');
+    // Fehlerkorrektur niedrig: Die Namen stecken mit im Code und brauchen Platz
+    if (feld && typeof QRCode !== 'undefined') {
+      new QRCode(feld, { text: this.link(), width: 800, height: 800, colorDark: '#000000', colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.L });
+    }
+  },
+
+  /* Älteres Beamer-Fenster (eigenes Browserfenster) – bleibt, falls es noch offen ist */
   beamer() {
     if (!this.code || !this.info) return;
     const w = window.open('', 'ex-beamer', 'width=900,height=900');
