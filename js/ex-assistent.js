@@ -12,6 +12,15 @@ const ExAssistent = {
     const knopf = document.getElementById('btn-ex-assistent');
     if (!knopf) return;
     knopf.addEventListener('click', () => this.oeffnen());
+    // Aus der Klassenansicht: in den Reiter Exen springen, die Klasse ist schon gewählt
+    const ausKlasse = (reiter) => {
+      const id = Classes.currentClassId;
+      document.querySelector('.tab-btn[data-tab="exen"]').click();
+      if (reiter === 'schreiben' && ExReiter.lehrer) this.oeffnen(id);
+      else ExReiter.zeigen(reiter, id);
+    };
+    document.getElementById('btn-klasse-ex-schreiben')?.addEventListener('click', () => ausKlasse('schreiben'));
+    document.getElementById('btn-klasse-ex-korrigieren')?.addEventListener('click', () => ausKlasse('korrigieren'));
     const dlg = document.getElementById('ex-assistent');
     dlg.addEventListener('click', e => {
       if (e.target === dlg) { dlg.close(); return; }          // Klick auf den Hintergrund
@@ -26,13 +35,16 @@ const ExAssistent = {
   el(id) { return document.getElementById(id); },
   esc(s) { return Band.esc(s == null ? '' : String(s)); },
 
-  oeffnen() {
+  /* klasseId: aus der Klassenansicht – dann ist die Klasse schon gewählt, es geht bei der Ex los */
+  oeffnen(klasseId) {
     if (!ExReiter.lehrer) return;
     // Der Assistent startet immer eine neue Ex, kein Nachschreiben
     if (ExSitzung.nach) ExSitzung.nachschreibenAbbrechen();
-    ExReiter.zeigen('schreiben');
-    this.schritt = 0;
-    this.gesehen = 0;
+    ExReiter.zeigen('schreiben', klasseId);
+    const gesetzt = klasseId && [...this.el('ex-start-klasse').options].some(o => o.value === klasseId);
+    if (gesetzt && this.klasseId() !== klasseId) this.setzen('ex-start-klasse', klasseId);
+    this.schritt = gesetzt ? 1 : 0;
+    this.gesehen = this.schritt;
     this.zeichnen();
     const dlg = this.el('ex-assistent');
     if (!dlg.open) dlg.showModal();

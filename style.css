@@ -3554,3 +3554,4 @@ dialog.ex-assistent::backdrop { background: rgba(0, 0, 0, .55); }
 .exa-fuss { display: flex; justify-content: space-between; gap: 1rem; margin-top: 1.1rem; padding-top: .8rem; border-top: 1px solid var(--border); }
 :root[data-theme="light"] .exa-punkt.aktiv, :root[data-theme="light"] .exa-wahl.gewaehlt, :root[data-theme="light"] .exa-ex.gewaehlt { color: #fff; }
 :root[data-theme="light"] .exa-wahl.gewaehlt .hint, :root[data-theme="light"] .exa-ex.gewaehlt .hint { color: rgba(255, 255, 255, .85); }
+.klasse-ex-knoepfe { display: inline-flex; gap: .4rem; }
