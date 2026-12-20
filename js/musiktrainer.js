@@ -375,6 +375,7 @@ const Musiktrainer = {
         <button class="small" data-mt="statistik" data-icon="gauge" title="Wie viel, wann und was geübt wird – ohne Namen, auch für den Beamer">Statistik</button>
         <button class="small" data-mt="klasse" data-icon="expand" title="Notenschlüssel, was zählt und Notenspiegel – ohne Namen">Notenschlüssel am Beamer</button>
         ${cls.gruppe ? '' : `<button class="small primary" data-mt="uebertragen" data-icon="pen" title="Die Noten der rechten Spalte als Spalte unter „Projekte & Noten“ eintragen">Noten in Klassenliste übertragen</button>`}
+        <button class="small" data-mt="pdf" data-icon="download" title="Die angezeigte Tabelle als PDF (quer, alle Spalten auf einer Seitenbreite) – im Druckdialog „Als PDF sichern“">PDF</button>
         <button class="small" data-mt="kopieren" data-icon="clipboard" title="Die angezeigte Tabelle kopieren – zum Einfügen in Excel, Numbers oder Word">Kopieren</button>
         <button class="small" data-mt="laden" data-icon="reset">Aktualisieren</button>
       </div>
@@ -915,6 +916,7 @@ const Musiktrainer = {
     if (aktion === 'nachtragen') return this.nachtragen(cls);
     if (aktion === 'laden') { this.ergebnis = null; this.statCache = {}; return this.laden(); }
     if (aktion === 'kopieren') return this.kopieren(cls);
+    if (aktion === 'pdf') return this.pdf(cls);
     if (aktion === 'klasse') return this.klasseZeigen(cls);
     if (aktion === 'scoreboard') return this.scoreboardZeigen(cls);
     if (aktion === 'statistik') { this.statOptionen().ansicht = 'klasse'; return this.statistikZeigen(cls); }
@@ -1989,10 +1991,9 @@ const Musiktrainer = {
   /* Kopieren = genau die Tabelle, die gerade zu sehen ist (Tom, 20.12.2026): alle sichtbaren Spalten mit
      mehrzeiligen Köpfen zusammengefasst („Bassschlüssel – Blitzlesen – J“), als Tabelle für Excel/Numbers/Word
      (HTML) und als Tab-Text. Leere Kreise (nicht gespielt) bleiben leer. */
-  async kopieren(cls) {
-    if (!this.ergebnis) return;
+  angezeigteTabelle() {
     const tab = document.querySelector('#mt-auswertung table.mt-notentabelle');
-    if (!tab) return;
+    if (!tab) return null;
     const text = el => (el.innerText || '').replace(/[▸▾▲▼↑↓]/g, '').replace(/\s+/g, ' ').trim();
     const raster = (zeilen) => {
       const out = [];
@@ -2013,11 +2014,12 @@ const Musiktrainer = {
     };
     const kopf = raster([...tab.tHead.rows]);
     const breite = Math.max(...kopf.map(z => z.length));
-    const kopfzeile = [];
+    const kopfzeile = [], kopfTeile = [];
     for (let c = 0; c < breite; c++) {
       const teile = [];
       kopf.forEach(z => { const v = z[c]; const t = typeof v === 'string' ? v : v?.von; if (t && teile[teile.length - 1] !== t) teile.push(t); });
       kopfzeile.push(teile.join(' – '));
+      kopfTeile.push(teile);
     }
     const rumpf = raster([...tab.tBodies].flatMap(tb => [...tb.rows]).filter(tr => tr.offsetParent !== null))
       .map(z => Array.from({ length: breite }, (_, c) => typeof z[c] === 'string' ? z[c] : ''));
@@ -2028,7 +2030,67 @@ const Musiktrainer = {
     const zeichen = Array.from({ length: breite }, (_, c) => Math.min(28, Math.max(3, ...alle.slice(1).map(z => (z[c] || '').length), c ? 3 : 10)));
     const zelle = (v, r, c) => `<${r ? 'td nowrap' : 'th'} style="border:1px solid #999;padding:1pt 3pt;${r ? 'white-space:nowrap;' : ''}mso-width-source:userset;width:${zeichen[c] * 6 + 8}pt;${r ? '' : 'background:#eee;font-weight:bold;'}${c && r ? 'text-align:center;' : ''}">${this.esc(v)}</${r ? 'td' : 'th'}>`;
     const html = `<html><head><meta charset="utf-8"></head><body><table border="1" cellspacing="0" cellpadding="2" style="border-collapse:collapse;font-family:Calibri,Arial,sans-serif;font-size:9pt;table-layout:auto">${
-      alle.map((z, r) => '<tr>' + z.map((v, c) => zelle(v, r, c)).join('') + '</tr>').join('')}</table></body></html>`;
+      alle.map((z, r) => (r === 0 ? '<thead>' : r === 1 ? '<tbody>' : '') + '<tr>' + z.map((v, c) => zelle(v, r, c)).join('') + '</tr>' + (r === 0 ? '</thead>' : '')).join('')}</tbody></table></body></html>`;
+    return { tsv, html, rumpf, breite, alle, zelle, kopfTeile };
+  },
+
+  gestaffelt(t) {
+    // Kopf gestaffelt (Kategorie / Spiel / Stufe), gleiche Oberbegriffe über ihren Spalten zusammengefasst –
+    // so sind die Notenspalten nur so breit wie ihr Stufen-Kürzel und viele Spalten passen auf eine Seite
+    const zs = 'border:1px solid #999;padding:1pt 2pt;';
+    const th = (v, extra = '') => `<th ${extra} style="${zs}background:#eee;font-weight:bold;text-align:center;vertical-align:bottom">${this.esc(v)}</th>`;
+    const K = t.kopfTeile.map(p => p.length ? p : ['']);
+    const tiefe = Math.max(...K.map(p => p.length));
+    const praefix = (p, L) => p.slice(0, L + 1).join('\u0001');
+    const kopfReihen = [];
+    for (let L = 0; L < tiefe; L++) {
+      let reihe = '';
+      for (let c = 0; c < t.breite;) {
+        const p = K[c];
+        if (L >= p.length) { c++; continue; }
+        if (L === p.length - 1) { reihe += th(p[L], p.length < tiefe ? `rowspan="${tiefe - L}"` : ''); c++; continue; }
+        let n = 1;
+        while (c + n < t.breite && K[c + n].length > L + 1 && praefix(K[c + n], L) === praefix(p, L)) n++;
+        reihe += th(p[L], `colspan="${n}"`);
+        c += n;
+      }
+      kopfReihen.push(`<tr>${reihe}</tr>`);
+    }
+    const rumpf = t.rumpf.map(z => '<tr>' + z.map((v, c) => `<td nowrap style="${zs}white-space:nowrap;${c ? 'text-align:center;' : ''}">${this.esc(v)}</td>`).join('') + '</tr>').join('');
+    return `<table style="border-collapse:collapse;font-size:9pt"><thead>${kopfReihen.join('')}</thead><tbody>${rumpf}</tbody></table>`;
+  },
+
+  /* PDF (Tom, 20.12.2026): die angezeigte Tabelle quer auf A4, so verkleinert, dass alle Spalten passen –
+     über den Druckdialog („Als PDF sichern“) */
+  pdf(cls) {
+    if (!this.ergebnis) return;
+    const t = this.angezeigteTabelle();
+    if (!t) return;
+    let d = document.getElementById('mt-druck');
+    if (!d) { d = document.createElement('div'); d.id = 'mt-druck'; document.body.appendChild(d); }
+    const tabelle = this.gestaffelt(t);
+    const datum = new Date().toLocaleDateString('de-DE');
+    d.innerHTML = `<div class="mt-pdf"><h1>${this.esc(cls.name)} · music-trainer · ${datum}</h1>${tabelle}</div>`;
+    // messen und auf Seitenbreite (A4 quer, 1 cm Rand ≈ 1040 px) verkleinern
+    d.style.cssText = 'position:absolute;left:-99999px;top:0;width:max-content';
+    d.style.setProperty('display', 'block', 'important');
+    const inhalt = d.firstElementChild, w = inhalt.scrollWidth;
+    d.style.cssText = '';
+    inhalt.style.zoom = Math.min(1, 1040 / Math.max(1, w));
+    let seite = document.getElementById('mt-pdf-seite');
+    if (!seite) { seite = document.createElement('style'); seite.id = 'mt-pdf-seite'; document.head.appendChild(seite); }
+    seite.textContent = '@page { size: A4 landscape; margin: 10mm; }';
+    document.body.classList.add('mt-drucken');
+    window.addEventListener('afterprint', () => { document.body.classList.remove('mt-drucken'); seite.textContent = ''; }, { once: true });
+    setTimeout(() => window.print(), 300);
+  },
+
+  async kopieren(cls) {
+    if (!this.ergebnis) return;
+    const t = this.angezeigteTabelle();
+    if (!t) return;
+    const { tsv, rumpf, breite } = t;
+    const html = `<html><head><meta charset="utf-8"></head><body>${this.gestaffelt(t)}</body></html>`;
     try {
       if (window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({
         'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([tsv], { type: 'text/plain' }) })]);

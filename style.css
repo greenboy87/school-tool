@@ -3669,3 +3669,10 @@ dialog.ex-assistent::backdrop { background: rgba(0, 0, 0, .55); }
 
 /* Scoreboard (einfach): gewertete Aufgaben je Kategorie in einer Zeile statt endloser Liste (Tom, 20.12.2026) */
 .mt-sb-zaehlt { width: fit-content; max-width: min(100%, 70rem); margin: 0 auto 1.1rem; font-size: 1rem; gap: .35rem 1.2rem; }
+
+/* PDF der angezeigten Tabelle */
+.mt-pdf { color: #000; font-family: Calibri, Arial, sans-serif; }
+.mt-pdf h1 { font-size: 13pt; margin: 0 0 6pt; }
+.mt-pdf table { border-collapse: collapse; }
+.mt-pdf tr { break-inside: avoid; }
+.mt-pdf thead { display: table-header-group; }
