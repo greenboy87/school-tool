@@ -2863,6 +2863,13 @@ button.plan-thema-wort.folge { color: var(--muted); font-style: normal; font-wei
 .mt-gruppenkopf { cursor: pointer; user-select: none; white-space: nowrap !important; line-height: 1.15; padding: .25rem .35rem !important;
   text-align: left !important; vertical-align: top !important; }
 .mt-schnitt { color: var(--muted); font-weight: 400; }
+/* Leiste über der Tabelle: zwei leise Textknöpfe, links bündig, brechen nie um */
+.mt-tabellen-leiste { display: flex; gap: .2rem; margin: .1rem 0 .25rem; white-space: nowrap; }
+.mt-leise { min-height: 0; padding: .15rem .45rem; border: 0; border-radius: 6px; background: none; box-shadow: none;
+  color: var(--muted); font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer; }
+.mt-leise:hover { color: var(--accent); background: var(--hover); }
+.mt-leise[aria-pressed="true"] { color: var(--accent); }
+.mt-leise .mt-zwei > span { text-align: left; }
 .mt-gruppenkopf.bereich { font-size: .78rem; border-bottom: 2px solid var(--accent-soft, var(--border)) !important; }
 .mt-gruppenkopf:hover { color: var(--accent); }
 .mt-gruppenkopf.zu { background: color-mix(in srgb, var(--accent) 8%, transparent); border-radius: 8px 8px 0 0; min-width: 3.6rem; }

@@ -828,7 +828,8 @@ const Musiktrainer = {
     }
     if (aktion === 'spalte-auf' || aktion === 'alle-spalten') {
       if (aktion === 'alle-spalten') {
-        if (b.dataset.g === 'zu') this.spaltenAuf.clear();
+        // data-richtung statt data-g: der Anker (ankerMerken) findet den Knopf so nach dem Umschalten wieder
+        if (b.dataset.richtung === 'zu') this.spaltenAuf.clear();
         else this.spalten(cls.musiktrainer).forEach(a => { this.spaltenAuf.add('b:' + a.spiel.bereich); this.spaltenAuf.add('s:' + a.spiel.id); });
       } else if (this.spaltenAuf.has(b.dataset.g)) this.spaltenAuf.delete(b.dataset.g);
       else this.spaltenAuf.add(b.dataset.g);
@@ -1595,11 +1596,15 @@ const Musiktrainer = {
       ${!auswahl.length ? `<p class="hint">Noch nichts für die Note gewählt – oben Kategorien oder Etappen antippen. Runden, Tage und Übungszeit stehen trotzdem da.</p>` : ''}
       <p class="hint"${auswahl.length ? '' : ' hidden'}>${this.score ? 'Score' : 'Note'} je Aufgabe ${tage ? `aus den letzten ${tage} Tagen` : 'insgesamt'}.
         ${mt.fehltAls6 ? 'Nicht Gespieltes zählt als 6.' : 'Nicht Gespieltes zählt nicht mit.'}
-        ${offen ? `<strong>${offen}</strong> ${offen === 1 ? 'Kind hat' : 'Kinder haben'} noch offene Aufgaben (gelb).` : ''}
-        ${leer ? `<button type="button" class="small" data-mt="leere-spalten" aria-pressed="${!!this.leereZeigen}"
+        ${offen ? `<strong>${offen}</strong> ${offen === 1 ? 'Kind hat' : 'Kinder haben'} noch offene Aufgaben (gelb).` : ''}</p>
+      <!-- Eigene, dezente Leiste direkt über der Tabelle: nicht mehr im Satz darüber, wo die Knöpfe je nach
+           Textlänge umbrachen und beim Umschalten sprangen (Tom, 20.12.2026). Feste Reihenfolge, feste Breite. -->
+      ${aufklappbar || zuklappbar || leer ? `<div class="mt-tabellen-leiste">
+        ${aufklappbar || zuklappbar ? `<button type="button" class="mt-leise" data-mt="alle-spalten" data-richtung="${aufklappbar ? 'auf' : 'zu'}"
+          title="Bereiche und Spiele mit ▸ zeigen den Durchschnitt ihrer Aufgaben – ein Klick auf den Kopf klappt sie auf">${this.zweiText(aufklappbar, '▸ Alle aufklappen', '▾ Alle zuklappen')}</button>` : ''}
+        ${leer ? `<button type="button" class="mt-leise" data-mt="leere-spalten" aria-pressed="${!!this.leereZeigen}"
           title="Spalten, in denen noch kein Kind ein Ergebnis hat">${this.zweiText(this.leereZeigen, `${leer} leere ${leer === 1 ? 'Spalte' : 'Spalten'} ausblenden`, `${leer} leere ${leer === 1 ? 'Spalte' : 'Spalten'} einblenden`)}</button>` : ''}
-        ${aufklappbar || zuklappbar ? `<button type="button" class="small" data-mt="alle-spalten" data-g="${aufklappbar ? 'auf' : 'zu'}"
-          title="Bereiche und Spiele mit ▸ zeigen den Durchschnitt ihrer Aufgaben – ein Klick auf den Kopf klappt sie auf">${this.zweiText(aufklappbar, 'Alle Aufgaben aufklappen', 'Alle zuklappen')}</button>` : ''}</p>
+      </div>` : ''}
       <div class="mt-tabelle-rahmen">
       <table class="mt-tabelle mt-notentabelle">
         <thead>
