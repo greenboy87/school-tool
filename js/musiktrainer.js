@@ -378,7 +378,7 @@ const Musiktrainer = {
         <button class="small" data-mt="scoreboard" data-icon="podest" title="Die Tabelle als Rangliste im Vollbild – zum Zeigen am Beamer">Scoreboard</button>
         <button class="small" data-mt="statistik" data-icon="gauge" title="Wie viel, wann und was geübt wird – ohne Namen, auch für den Beamer">Statistik</button>
         <button class="small" data-mt="klasse" data-icon="stufen" title="Notenschlüssel, was zählt und Notenspiegel – ohne Namen, für den Beamer">Notenschlüssel</button>
-        ${cls.gruppe ? '' : `<button class="small" data-mt="uebertragen" data-icon="pen" title="Die Noten der rechten Spalte als Spalte unter „Projekte & Noten“ eintragen">Noten in Klassenliste übertragen</button>`}
+        ${cls.gruppe ? '' : `<button class="small" data-mt="uebertragen" data-icon="pen" title="Die Noten der rechten Spalte als Spalte unter „Projekte & Noten“ eintragen">Noten in Klassenliste</button>`}
         <button class="small" data-mt="pdf" data-icon="download" title="Die angezeigte Tabelle als PDF (quer, alle Spalten auf einer Seitenbreite) – im Druckdialog „Als PDF sichern“">PDF</button>
         <button class="small mt-nur-icon" data-mt="kopieren" data-icon="clipboard" aria-label="Kopieren" title="Kopieren – die angezeigte Tabelle zum Einfügen in Excel, Numbers oder Word"></button>
         <button class="small mt-nur-icon" data-mt="laden" data-icon="reset" title="Aktualisieren" aria-label="Aktualisieren"></button>
@@ -1930,6 +1930,7 @@ const Musiktrainer = {
         const cls = this.klasse();
         if (b.dataset.mt === 'pruef-dlg-zu') return dlg.close();
         if (b.dataset.mt === 'pruef-standard') return this.pruefGrenzenSpeichern(null);
+        if (b.dataset.mt === 'pruef-liste') return this.pruefUebertragen(cls);
         if (b.dataset.mt === 'pruef-nach' || b.dataset.mt === 'pruef-frei') return this.pruefAktion(cls, b.dataset.mt, b);
       });
     }
@@ -1948,6 +1949,7 @@ const Musiktrainer = {
     dlg.innerHTML = `
       <div class="mt-detail-kopf"><div class="mt-detail-titel"><h2>${this.esc(p.titel)}</h2>
         <p class="hint">${von} Aufgaben (${p.je} je Stufe) · ${this.esc(this.teileText(p.aufgaben))}</p></div>
+        <button class="small" data-mt="pruef-liste" data-icon="pen" title="Die Noten (mit diesem Notenschlüssel) als Spalte unter „Projekte & Noten“ eintragen">Noten in Klassenliste</button>
         <button class="small${p.frei ? ' primary' : ''}" data-mt="pruef-frei" data-id="${p.id}">${p.frei ? 'Ergebnis freigegeben ✓' : 'Ergebnis freigeben'}</button>
         <button class="small" data-mt="pruef-dlg-zu" data-icon="x">Schließen</button></div>
       <div class="ex-notenschluessel mt-pruef-schluessel">
@@ -2009,6 +2011,35 @@ const Musiktrainer = {
       });
     });
   },
+  /* Prüfungsnoten als Spalte unter „Projekte & Noten“ – nochmal übertragen aktualisiert dieselbe Spalte
+     (Merker mt.pruefProjekte[Prüfungs-ID] = Projekt-ID), z. B. nach Nachschreiben oder verschobenem Notenschlüssel. */
+  pruefUebertragen(cls) {
+    const p = this.pruef?.pruefungen.find(x => x.id === this.pfAus?.id);
+    if (!p || !cls?.musiktrainer) return;
+    const mt = cls.musiktrainer;
+    const g = this.pruefGrenzen(p);
+    const nachId = new Map(p.abgaben.filter(a => a.ende).map(a => [a.schueler_id, a]));
+    const kinder = cls.students.filter(s => s.mt && nachId.has(s.mt.id));
+    if (!kinder.length) return alert('Noch hat niemand abgegeben.');
+    const ohne = cls.students.filter(s => s.mt).length - kinder.length;
+    const name = `music-trainer-Prüfung: ${p.titel}`;
+    mt.pruefProjekte ||= {};
+    let proj = cls.projects.find(x => x.id === mt.pruefProjekte[p.id] && !x.entered);
+    if (!confirm(`Prüfungsnoten in die Klassenliste übertragen?\n\n„${name}“\n${kinder.length} Kinder bekommen ihre Note` +
+      (ohne ? `, ${ohne} ${ohne === 1 ? 'Kind hat' : 'Kinder haben'} nicht abgegeben und ${ohne === 1 ? 'bleibt' : 'bleiben'} leer` : '') + '.\n' +
+      (proj ? 'Die Spalte dieser Prüfung wird aktualisiert.' : 'Unter „Projekte & Noten“ kommt eine neue Spalte dazu.'))) return;
+    const datum = new Date(p.erstellt * 1000).toISOString().slice(0, 10);
+    if (proj) { proj.name = name; proj.grades = {}; }
+    else proj = Classes.createProject(name, datum, null);
+    kinder.forEach(s => { const a = nachId.get(s.mt.id); proj.grades[s.id] = String(this.pruefNote(a.punkte, a.von, g)); });
+    mt.pruefProjekte[p.id] = proj.id;
+    Classes.currentProjectId = proj.id;
+    Classes.persist();
+    Classes.renderProjects();
+    document.getElementById('mt-pruef-dlg')?.close();
+    document.querySelector('.subtab-btn[data-subtab="projekte"]').click();
+  },
+
   /* Eine Grenze setzen – ganze Punkte, ohne die Nachbarn zu überholen */
   pfGrenzeSetzen(p, n, wert) {
     const von = p.aufgaben.length * p.je;
