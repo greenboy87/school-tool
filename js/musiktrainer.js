@@ -329,7 +329,7 @@ const Musiktrainer = {
           <div id="mt-retten-ergebnis"></div>
         </div>` : ''}
         <div class="btn-row mt-ohne-login">
-          <button data-mt="nurqr" data-icon="expand" title="Großer QR-Code zum music-trainer am Beamer – die Kinder spielen ohne Anmeldung">Nur QR-Code am Beamer (ohne Anmeldung)</button>
+          <button data-mt="nurqr" data-icon="expand" title="Großer QR-Code zum music-trainer am Beamer – die Kinder spielen ohne Anmeldung">QR</button>
         </div>
         <div id="mt-login"></div>`;
       Icons.hydrate(el);
@@ -342,11 +342,11 @@ const Musiktrainer = {
       </div>` : `<div class="projekt-header">
         <h3 data-icon="music">music-trainer</h3>
         <div class="btn-row">
-          <button class="primary" data-mt="namen" data-icon="list">Namensliste am Beamer</button>
-          <button data-mt="qr" data-icon="expand" title="Ein QR-Code je Kind – als Notlösung, wenn das Eintippen nicht klappt">QR-Anmeldung am Beamer</button>
-          <button data-mt="nurqr" data-icon="expand" title="Großer QR-Code zum music-trainer – zum Spielen ohne Anmeldung">Nur QR-Code</button>
-          <button data-mt="liste" data-icon="printer">Liste drucken</button>
-          <button data-mt="drucken" data-icon="printer">Kärtchen drucken</button>
+          <button class="primary" data-mt="namen" data-icon="list" title="Namensliste mit Passwort groß am Beamer">Liste</button>
+          <button data-mt="qr" data-icon="expand" title="QR-Anmeldung am Beamer: ein QR-Code je Kind – als Notlösung, wenn das Eintippen nicht klappt">QR-Anmeldung</button>
+          <button data-mt="nurqr" data-icon="expand" title="Großer QR-Code zum music-trainer am Beamer – zum Spielen ohne Anmeldung">QR</button>
+          <button data-mt="liste" data-icon="printer" title="Namensliste drucken">Liste</button>
+          <button data-mt="drucken" data-icon="printer" title="Kärtchen mit Benutzername und Passwort drucken">Kärtchen</button>
         </div>
       </div>
       <p class="mt-zugang">Klassenpasswort <code>${this.pw(mt.passwort)}</code>
@@ -3438,7 +3438,7 @@ const Musiktrainer = {
             <span class="hint">Passwort <code>${this.pw(g.passwort)}</code></span>
             <div class="btn-row">
               <button class="small" data-eigen="ergebnisse" data-g="${gi}" data-icon="list" ${g.kinder.length ? '' : 'disabled'}>Ergebnisse</button>
-              <button class="small primary" data-eigen="namen" data-g="${gi}" data-icon="list" ${g.kinder.length ? '' : 'disabled'} title="Alle Benutzernamen und das Passwort groß am Beamer">Namensliste am Beamer</button>
+              <button class="small primary" data-eigen="namen" data-g="${gi}" data-icon="list" ${g.kinder.length ? '' : 'disabled'} title="Alle Benutzernamen und das Passwort groß am Beamer">Liste</button>
               <button class="small" data-eigen="qr" data-g="${gi}" data-icon="expand" ${g.kinder.length ? '' : 'disabled'}>QR-Codes</button>
               <button class="small" data-eigen="drucken" data-g="${gi}" data-icon="printer" ${g.kinder.length ? '' : 'disabled'}>Kärtchen</button>
               <button class="small" data-eigen="umbenennen" data-g="${gi}" data-icon="pen" title="Namen der Gruppe ändern – Passwort und Zugänge bleiben">Umbenennen</button>
