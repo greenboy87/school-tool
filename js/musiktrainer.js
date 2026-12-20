@@ -379,7 +379,7 @@ const Musiktrainer = {
       <div class="btn-row mt-knoepfe">
         <button class="small" data-mt="scoreboard" data-icon="podest" title="Die Tabelle als Rangliste im Vollbild – zum Zeigen am Beamer">Scoreboard</button>
         <button class="small" data-mt="statistik" data-icon="gauge" title="Wie viel, wann und was geübt wird – ohne Namen, auch für den Beamer">Statistik</button>
-        <button class="small" data-mt="klasse" data-icon="expand" title="Notenschlüssel, was zählt und Notenspiegel – ohne Namen">Notenschlüssel am Beamer</button>
+        <button class="small" data-mt="klasse" data-icon="stufen" title="Notenschlüssel, was zählt und Notenspiegel – ohne Namen, für den Beamer">Notenschlüssel</button>
         ${cls.gruppe ? '' : `<button class="small" data-mt="uebertragen" data-icon="pen" title="Die Noten der rechten Spalte als Spalte unter „Projekte & Noten“ eintragen">Noten in Klassenliste übertragen</button>`}
         <button class="small" data-mt="pdf" data-icon="download" title="Die angezeigte Tabelle als PDF (quer, alle Spalten auf einer Seitenbreite) – im Druckdialog „Als PDF sichern“">PDF</button>
         <button class="small mt-nur-icon" data-mt="kopieren" data-icon="clipboard" aria-label="Kopieren" title="Kopieren – die angezeigte Tabelle zum Einfügen in Excel, Numbers oder Word"></button>
