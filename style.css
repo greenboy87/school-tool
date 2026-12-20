@@ -3676,3 +3676,6 @@ dialog.ex-assistent::backdrop { background: rgba(0, 0, 0, .55); }
 .mt-pdf table { border-collapse: collapse; }
 .mt-pdf tr { break-inside: avoid; }
 .mt-pdf thead { display: table-header-group; }
+
+/* „Nicht gespielt zählt als 6“: rote 6 mit rotem Rand, ohne Füllung */
+.mt-kreis.fehlt6 { background: transparent; border: 2px solid #f87171; color: #f87171; font-weight: 800; }

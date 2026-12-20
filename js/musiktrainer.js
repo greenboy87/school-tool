@@ -1435,7 +1435,7 @@ const Musiktrainer = {
     const name = c.art === 'bereich' ? c.b.name : `${c.b.name}: ${c.sp.spiel.titel}`;
     const liste = c.idx.map(i => bestwerte[i]);
     const gespielt = liste.filter(v => v?.sterne);
-    if (!gespielt.length) return leer === 'offen' ? `<span class="mt-kreis offen" title="${this.esc(`${name}: noch nichts gespielt`)}"></span>` : '<span class="hint">·</span>';
+    if (!gespielt.length) return leer === 'offen' ? this.leerKreis(`${name}: noch nichts gespielt`) : '<span class="hint">·</span>';
     const offen = liste.length - gespielt.length;
     const teil = offen ? ' teil' : '';
     const titel = this.esc(`${name}: ${gespielt.length} von ${liste.length} Aufgaben gespielt${offen ? ` (${offen} offen${mt.fehltAls6 ? ', zählen als 6' : ''})` : ''}`);
@@ -1482,9 +1482,16 @@ const Musiktrainer = {
 
   /* Ein Feld: Note (Schnitt der 3 besten Runden) als farbiger Kreis oder der Score (Sterne,
      Prozent richtig, Punkte-Rekord); nicht gespielt: „offen“ (gestrichelt) oder nur ein Punkt */
+  /* Nicht gespielt: leerer gestrichelter Kreis – oder, wenn „Nicht gespielt zählt als 6“ an ist und Noten
+     angezeigt werden, eine 6 in roter Schrift mit rotem Rand ohne Füllung (Tom, 20.12.2026), damit man sie
+     von einer erspielten 6 unterscheidet. Kopieren und PDF übernehmen die 6. */
+  leerKreis(titel) {
+    if (this.fehlt6 && this.modus() === 'note') return `<span class="mt-kreis fehlt6" title="${this.esc(`${titel} – zählt als 6`)}">6</span>`;
+    return `<span class="mt-kreis offen" title="${this.esc(titel)}"></span>`;
+  },
   zelle(v, spiel, stufe, leer = 'offen') {
     const was = `${spiel.titel} – ${spiel.stufen[stufe]}`;
-    if (!v?.sterne) return leer === 'offen' ? `<span class="mt-kreis offen" title="${this.esc(`${was}: noch nicht gespielt`)}"></span>` : '<span class="hint">·</span>';
+    if (!v?.sterne) return leer === 'offen' ? this.leerKreis(`${was}: noch nicht gespielt`) : '<span class="hint">·</span>';
     const note = Math.min(6, 7 - v.sterne);
     const titel = this.esc(`${was}: beste Runden ${v.beste.join(', ')} Sterne → Note ${this.kurz(note)}${
       v.prozent !== null ? `, ${Math.round(v.prozent)} % richtig` : ''}${v.richtig >= 0 ? `, beste Runde ${v.richtig} richtig` : ''}, Rekord ${v.punkte} Punkte, ${v.runden}× gespielt`);
@@ -1584,6 +1591,7 @@ const Musiktrainer = {
   komma(x) { return x === null ? '–' : x.toFixed(1).replace('.', ','); },
 
   tabelle(cls, ziel) {
+    this.fehlt6 = !!cls.musiktrainer?.fehltAls6;
     const mt = cls.musiktrainer;
     const { auswahl, zeilen, werte } = this.notenZeilen(cls);
     const tage = Number(this.filter.zeitraum);
@@ -1994,7 +2002,8 @@ const Musiktrainer = {
   angezeigteTabelle() {
     const tab = document.querySelector('#mt-auswertung table.mt-notentabelle');
     if (!tab) return null;
-    const text = el => (el.innerText || '').replace(/[▸▾▲▼↑↓]/g, '').replace(/\s+/g, ' ').trim();
+    // nicht gespielt, zählt als 6: mit unsichtbarer Marke, damit Kopieren/PDF sie rot setzen
+    const text = el => (el.innerText || '').replace(/[▸▾▲▼↑↓]/g, '').replace(/\s+/g, ' ').trim() + (el.querySelector?.('.fehlt6') ? '\u200b' : '');
     const raster = (zeilen) => {
       const out = [];
       zeilen.forEach((tr, r) => {
@@ -2024,7 +2033,7 @@ const Musiktrainer = {
     const rumpf = raster([...tab.tBodies].flatMap(tb => [...tb.rows]).filter(tr => tr.offsetParent !== null))
       .map(z => Array.from({ length: breite }, (_, c) => typeof z[c] === 'string' ? z[c] : ''));
     const alle = [kopfzeile, ...rumpf];
-    const tsv = alle.map(z => z.join('\t')).join('\n');
+    const tsv = alle.map(z => z.join('\t')).join('\n').replace(/\u200b/g, '');
     // Word quetscht Tabellen ohne Breiten auf Seitenbreite (ein Buchstabe pro Zeile) – deshalb Rahmen, kleine
     // Schrift, kein Umbruch in Zellen und Breiten in Zeichen; Excel/Numbers übernehmen das ebenso
     const zeichen = Array.from({ length: breite }, (_, c) => Math.min(28, Math.max(3, ...alle.slice(1).map(z => (z[c] || '').length), c ? 3 : 10)));
@@ -2056,7 +2065,7 @@ const Musiktrainer = {
       }
       kopfReihen.push(`<tr>${reihe}</tr>`);
     }
-    const rumpf = t.rumpf.map(z => '<tr>' + z.map((v, c) => `<td nowrap style="${zs}white-space:nowrap;${c ? 'text-align:center;' : ''}">${this.esc(v)}</td>`).join('') + '</tr>').join('');
+    const rumpf = t.rumpf.map(z => '<tr>' + z.map((v, c) => `<td nowrap style="${zs}white-space:nowrap;${c ? 'text-align:center;' : ''}${v.endsWith('\u200b') ? 'color:#dc2626;font-weight:bold;' : ''}">${this.esc(v.replace(/\u200b/g, ''))}</td>`).join('') + '</tr>').join('');
     return `<table style="border-collapse:collapse;font-size:9pt"><thead>${kopfReihen.join('')}</thead><tbody>${rumpf}</tbody></table>`;
   },
 
