@@ -109,6 +109,12 @@ const Musiktrainer = {
       document.querySelector('.subtab-btn[data-subtab="musiktrainer"]').addEventListener('click', () => this.render());
       this.el.addEventListener('click', e => this.klick(e));
       this.el.addEventListener('change', e => this.aenderung(e));
+      // Auf-/Zuklappen der Prüfungen merken, damit das Neuzeichnen (alle 15 s) nichts zuklappt
+      this.el.addEventListener('toggle', e => {
+        const d = e.target;
+        if (d.matches?.('[data-mt-pf-klappe]')) this.pfOffen = d.open;
+        else if (d.dataset?.pfAuf) { this.pfAuf ||= new Set(); d.open ? this.pfAuf.add(+d.dataset.pfAuf) : this.pfAuf.delete(+d.dataset.pfAuf); }
+      }, true);
     }
     if (this.eigeneEl) {
       this.eigeneEl.addEventListener('click', e => this.klickEigene(e));
@@ -841,6 +847,7 @@ const Musiktrainer = {
       return this.katNeu(b);
     }
     if (aktion === 'aufgabe-neu') return this.aufgabeNeu(cls);
+    if (aktion?.startsWith('pruef-')) return aktion === 'pruef-laden' ? (this.pruef = null, this.pruefLaden(cls)) : this.pruefAktion(cls, aktion, b);
     if (aktion === 'aufgabe-weg') {
       const mt = cls.musiktrainer;
       const a = (mt.aufgaben || []).find(x => x.id === b.dataset.id);
@@ -1024,11 +1031,18 @@ const Musiktrainer = {
 
   aenderungInnen(e) {
     const cls = this.klasse();
+    const pf = e.target.dataset.pf;
+    if (pf) {
+      const f = this.pfForm;
+      f[pf] = pf === 'titel' ? e.target.value : +e.target.value;
+      if (pf === 'je') this.pruefZeichnen(cls);
+      return;
+    }
     const af = e.target.dataset.af;
     if (af) {
       // Formular „Aufgabe stellen“: gemerkt in afForm; ein anderes Spiel füllt die Stufen neu (ohne alles neu zu zeichnen)
       const f = this.afForm;
-      f[af] = af === 'bis' || af === 'spiel' ? e.target.value : +e.target.value;
+      f[af] = ['bis', 'spiel', 'titel'].includes(af) ? e.target.value : +e.target.value;
       if (af === 'spiel') {
         const sp = MT_SPIELE.find(s => s.id === f.spiel);
         f.stufe = this.reihe(sp)[0];
@@ -1634,6 +1648,7 @@ const Musiktrainer = {
       <td class="hint">${this.zuletzt(k.zuletzt)}</td>`;
     ziel.innerHTML = `
       ${this.aufgabenHtml(cls)}
+      <div id="mt-pruef-box">${this.pruefHtml(cls)}</div>
       ${this.sperrenHinweis(this.ergebnis.daten.schueler, id => {
         const s = cls.students?.find(x => x.mt?.id === id);
         return s ? this.name(s) : '';
@@ -1697,9 +1712,34 @@ const Musiktrainer = {
     return d.toISOString().slice(0, 10);
   },
   aufgabeText(a) {
+    if (a.liste) return `${a.titel || 'Auswahl'} · ${a.liste.length} ${a.liste.length === 1 ? 'Stufe' : 'Stufen'}`;
     const sp = MT_SPIELE.find(s => s.id === a.spiel);
     return sp ? `${sp.titel} · ${sp.bereich} · ${sp.stufen[a.stufe] ?? `Stufe ${a.stufe + 1}`}` : a.spiel;
   },
+  /* Was oben gewählt ist (Lernpfad oder Einzeln) als „spiel|stufe“, nur Spiele aus „erlaubt“ */
+  auswahlTeile(cls, erlaubt) {
+    const ids = new Set(erlaubt.map(s => s.id));
+    return this.spalten(cls.musiktrainer).filter(a => ids.has(a.spiel.id)).map(a => ({ w: `${a.spiel.id}|${a.stufe}`, a }));
+  },
+  aufgabenStandTeile(klasse) { return klasse?.aufgabenTeile || {}; },
+  /* „Stammtöne: Noten lesen (Jun. 1, Anf. 1), Blitzlesen (…) · Oktavlagen: …“ */
+  teileText(liste) {
+    const je = new Map();
+    liste.forEach(w => {
+      const [id, st] = w.split('|');
+      const sp = MT_SPIELE.find(s => s.id === id);
+      if (!sp) return;
+      if (!je.has(sp.bereich)) je.set(sp.bereich, new Map());
+      const m = je.get(sp.bereich);
+      if (!m.has(sp)) m.set(sp, []);
+      m.get(sp).push(this.etappeKurz(sp.stufen[+st] ?? `Stufe ${+st + 1}`));
+    });
+    return [...je].map(([b, m]) => `${b}: ${[...m].map(([sp, l]) => `${sp.titel.replace(/ · Sterne sammeln$/, '')} (${l.join(', ')})`).join(', ')}`).join(' · ');
+  },
+  teileTitel(liste) {
+    return [...new Set(liste.map(w => MT_SPIELE.find(s => s.id === w.split('|')[0])?.bereich).filter(Boolean))].join(', ');
+  },
+
   aufgabenHtml(cls) {
     const mt = cls.musiktrainer;
     const klasse = this.ergebnis?.daten?.klasse;
@@ -1708,10 +1748,9 @@ const Musiktrainer = {
       return '<p class="hint mt-aufgaben-hinweis">Für Aufgaben mit Frist einmal den neuen Worker einfügen (music-trainer/ANLEITUNG.md).</p>';
     const stand = klasse?.aufgabenStand || {};
     const kinder = cls.students.filter(s => s.mt);
-    const form = this.afForm ||= { spiel: 'stamm-lesen', stufe: 0, ziel: 4, bis: this.naechsterFreitag() };
-    const spielWahl = this.aufgabenSpiele();
-    const sp = spielWahl.find(s => s.id === form.spiel) || spielWahl[0];
-    const bereiche = [...new Set(spielWahl.map(s => s.bereich))];
+    const form = this.afForm ||= { ziel: 4, bis: this.naechsterFreitag(), titel: '' };
+    const teile = this.auswahlTeile(cls, this.aufgabenSpiele());
+    const teileAll = this.aufgabenStandTeile(klasse);
     const datum = bis => new Date(bis + 'T12:00').toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' });
     const ende = bis => new Date(bis + 'T23:59:59').getTime() / 1000;
     const zielText = z => (z ? `mind. ${z} ${z === 1 ? 'Stern' : 'Sterne'}` : 'einmal spielen');
@@ -1732,28 +1771,182 @@ const Musiktrainer = {
             <button class="small danger" data-mt="aufgabe-weg" data-id="${this.esc(a.id)}" title="Aufgabe löschen – die Kinder sehen sie dann nicht mehr">${Icons.raw('trash')}</button>
           </div>
           ${klasse && kinder.length ? `<details class="mt-aufgabe-wer"><summary class="hint">Wer?</summary>
-            <p>${offen.length ? `<b>Noch offen:</b> ${offen.map(s => this.esc(this.name(s))).join(', ')}` : '<b>Alle haben es erledigt.</b>'}</p>
+            <p>${offen.length ? `<b>Noch offen:</b> ${offen.map(s => this.esc(this.name(s)) + (a.liste ? ` (${(teileAll[a.id]?.[s.mt.id] || []).length}/${a.liste.length})` : '')).join(', ')}` : '<b>Alle haben es erledigt.</b>'}</p>
+            ${a.liste ? `<p class="hint"><b>Enthält:</b> ${this.esc(this.teileText(a.liste))}</p>` : ''}
             ${fertig.length ? `<p class="hint"><b>Erledigt:</b> ${fertig.map(s => this.esc(this.name(s)) + (spaet.includes(s) ? ' (verspätet)' : '')).join(', ')}</p>` : ''}
           </details>` : ''}
         </li>`;
       }).join('')}</ul>` : '<p class="hint">Noch keine Aufgabe gestellt.</p>'}
-      ${liste.length < this.AUFGABEN_MAX ? `<div class="inline-form mt-aufgabe-neu">
-        <label>Spiel <select data-af="spiel">${bereiche.map(b => `<optgroup label="${this.esc(b)}">${spielWahl.filter(s => s.bereich === b)
-          .map(s => `<option value="${s.id}" ${s === sp ? 'selected' : ''}>${this.esc(s.titel)}</option>`).join('')}</optgroup>`).join('')}</select></label>
-        <label>Stufe <select data-af="stufe">${this.reihe(sp).map(i => `<option value="${i}" ${i === form.stufe ? 'selected' : ''}>${this.esc(sp.stufen[i])}</option>`).join('')}</select></label>
+      ${liste.length < this.AUFGABEN_MAX ? `<p class="hint mt-aus-auswahl">${teile.length
+          ? `Neue Aufgabe aus der <b>Auswahl oben</b> (Lernpfad oder Einzeln): <b>${teile.length} ${teile.length === 1 ? 'Stufe' : 'Stufen'}</b> – ${this.esc(this.teileText(teile.map(t => t.w)))}`
+          : 'Für eine neue Aufgabe oben im Lernpfad oder unter Einzeln auswählen, was dazugehört (Drums und Piano zählen nicht).'}</p>
+      <div class="inline-form mt-aufgabe-neu">
+        <label>Titel <input type="text" data-af="titel" maxlength="60" placeholder="${this.esc(this.teileTitel(teile.map(t => t.w)) || 'z. B. Stammtöne bis Anfänger')}" value="${this.esc(form.titel || '')}"></label>
         <label>Ziel <select data-af="ziel">${[[0, 'einmal spielen'], [3, 'mind. 3 Sterne (Note 4)'], [4, 'mind. 4 Sterne (Note 3)'], [5, 'mind. 5 Sterne (Note 2)'], [6, '6 Sterne (Note 1)']]
           .map(([v, t]) => `<option value="${v}" ${v === form.ziel ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
         <label>bis <input type="date" data-af="bis" value="${form.bis}"></label>
-        <button class="primary small" data-mt="aufgabe-neu" data-icon="plus">Aufgabe stellen</button>
+        <button class="primary small" data-mt="aufgabe-neu" data-icon="plus" ${teile.length ? '' : 'disabled'}>Aufgabe stellen</button>
       </div>` : ''}
     </details>`;
   },
+  /* ---------- Prüfungen (Tom, 20.12.2026) ----------
+     Aus der Auswahl oben wird eine Prüfung: je Stufe „je“ Aufgaben, alle gleich viel wert. Die Lehrkraft öffnet sie
+     in der Stunde für ein paar Minuten; angemeldete Kinder der Klasse sehen dann im music-trainer „Prüfung“ und haben
+     einen Versuch. Ohne Richtig/Falsch während der Prüfung, Hörbeispiele höchstens zweimal. Ergebnis (Punkte, Note)
+     sehen die Kinder erst nach „Ergebnis freigeben“. Nachschreiben: Abgabe löschen und nochmal öffnen.
+     Liegt nur im Worker (Tabellen pruefungen, pruefung_abgaben), nicht im Sync. */
+  PRUEF_NOTEN: [92, 81, 67, 50, 30],   // ab so viel % richtig: Note 1, 2, 3, 4, 5 – darunter 6 (wie js/pruefen.js im music-trainer)
+  pruefNote(punkte, von) {
+    const p = von ? punkte * 100 / von : 0;
+    const i = this.PRUEF_NOTEN.findIndex(g => p >= g);
+    return i < 0 ? 6 : i + 1;
+  },
+  pruefSpiele() { return MT_SPIELE.filter(sp => !['Piano', 'Drums'].includes(sp.bereich) && !sp.id.startsWith('rhythmus-pruefung') && sp.id !== 'rhythmus-echo'); },
+  pruefHtml(cls) {
+    const mt = cls.musiktrainer;
+    if (!mt?.id) return '';
+    const st = this.pruef;
+    if (!st || st.klasseId !== mt.id) { this.pruefLaden(cls); return '<p class="hint">Prüfungen werden geladen …</p>'; }
+    if (st.fehlt) return '<p class="hint mt-aufgaben-hinweis">Für Prüfungen einmal den neuen Worker einfügen (music-trainer/ANLEITUNG.md).</p>';
+    if (st.fehler) return `<p class="hint">Prüfungen: ${this.esc(st.fehler)} <button class="small" data-mt="pruef-laden">Nochmal</button></p>`;
+    const liste = st.pruefungen;
+    const kinder = cls.students.filter(s => s.mt);
+    const form = this.pfForm ||= { titel: '', je: 3, min: 20 };
+    const teile = this.auswahlTeile(cls, this.pruefSpiele());
+    // Stufen, die noch niemand in der Klasse gespielt hat (Warnung)
+    const werte = this.werte(0);
+    const keiner = teile.filter(t => !kinder.some(s => werte[s.mt.id]?.[t.a.schluessel]?.sterne));
+    const jetzt = Date.now() / 1000 + (st.versatz || 0);
+    const uhr = t => new Date((t - (st.versatz || 0)) * 1000).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    const datum = t => new Date(t * 1000).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric', year: '2-digit' });
+    const minWahl = [5, 10, 15, 20, 25, 30, 40, 45, 60, 90];
+    const zeile = p => {
+      const n = p.aufgaben.length * p.je;
+      const offen = p.offenBis > jetzt;
+      const nachId = new Map(p.abgaben.map(a => [a.schueler_id, a]));
+      const fertig = p.abgaben.filter(a => a.ende).length;
+      const laeuft = p.abgaben.filter(a => !a.ende).length;
+      const noten = p.abgaben.filter(a => a.ende).map(a => this.pruefNote(a.punkte, a.von));
+      const schnitt = noten.length ? noten.reduce((x, y) => x + y, 0) / noten.length : null;
+      const tabelle = kinder.length ? `<table class="mt-tabelle mt-pruef-tabelle"><thead><tr><th>Name</th><th>Stand</th><th>Punkte</th><th>%</th><th>Note</th><th></th></tr></thead><tbody>${
+        [...kinder].sort((x, y) => this.nachname(x).localeCompare(this.nachname(y), 'de')).map(s => {
+          const a = nachId.get(s.mt.id);
+          const note = a?.ende ? this.pruefNote(a.punkte, a.von) : null;
+          return `<tr><td>${this.esc(this.name(s))}</td>
+            <td class="hint">${!a ? '–' : a.ende ? `abgegeben ${uhr(a.ende)}` : `läuft seit ${uhr(a.start)}`}</td>
+            <td>${a?.ende ? `${a.punkte}/${a.von}` : ''}</td><td>${a?.ende ? Math.round(a.punkte * 100 / a.von) : ''}</td>
+            <td>${note ? `<span class="mt-kreis n${note}">${note}</span>` : ''}</td>
+            <td>${a ? `<button class="small" data-mt="pruef-nach" data-id="${p.id}" data-sid="${s.mt.id}" title="Abgabe löschen – das Kind kann die Prüfung neu schreiben, sobald sie offen ist">Neu schreiben lassen</button>` : ''}</td></tr>`;
+        }).join('')}</tbody></table>` : '';
+      return `<li class="mt-pruef${offen ? ' offen' : ''}">
+        <div class="mt-aufgabe-zeile">
+          <span class="mt-aufgabe-name"><b>${this.esc(p.titel)}</b>
+            <span class="hint">${n} Aufgaben (${p.je} je Stufe) · angelegt ${datum(p.erstellt)}${schnitt ? ` · Ø ${this.komma(schnitt)}` : ''}</span></span>
+          <span class="mt-aufgabe-stand${offen ? ' fertig' : ''}" title="Abgegeben / läuft gerade">${fertig}/${kinder.length}${laeuft ? ` · ${laeuft} läuft` : ''}</span>
+          <button class="small danger" data-mt="pruef-weg" data-id="${p.id}" title="Prüfung mit allen Abgaben löschen">${Icons.raw('trash')}</button>
+        </div>
+        <div class="btn-row mt-pruef-knoepfe">
+          ${offen ? `<span class="mt-pruef-offen">Offen bis ${uhr(p.offenBis)}</span>
+            <button class="small" data-mt="pruef-zu" data-id="${p.id}">Schließen</button>`
+            : `<label>für <select data-pf="min">${minWahl.map(m => `<option value="${m}" ${m === form.min ? 'selected' : ''}>${m} Minuten</option>`).join('')}</select></label>
+            <button class="small primary" data-mt="pruef-auf" data-id="${p.id}">Öffnen</button>`}
+          <button class="small${p.frei ? ' primary' : ''}" data-mt="pruef-frei" data-id="${p.id}" title="Erst nach der Freigabe sehen die Kinder Punkte und Note im music-trainer">${p.frei ? 'Ergebnis freigegeben ✓' : 'Ergebnis freigeben'}</button>
+          <button class="small" data-mt="pruef-laden">Aktualisieren</button>
+        </div>
+        <details class="mt-aufgabe-wer" ${this.pfAuf?.has(p.id) ? 'open' : ''} data-pf-auf="${p.id}"><summary class="hint">Ergebnisse und Inhalt</summary>
+          <p class="hint"><b>Enthält:</b> ${this.esc(this.teileText(p.aufgaben))}</p>
+          ${tabelle}
+        </details>
+      </li>`;
+    };
+    return `<details class="mt-aufgaben mt-pruefungen" ${this.pfOffen ?? liste.some(p => p.offenBis > jetzt) ? 'open' : ''} data-mt-pf-klappe>
+      <summary><b>Prüfungen</b>${liste.length ? ` (${liste.length})` : ''}
+        <span class="hint">– in der Stunde öffnen, die Kinder schreiben sie im music-trainer</span></summary>
+      ${liste.length ? `<ul class="mt-aufgaben-liste">${liste.map(zeile).join('')}</ul>` : '<p class="hint">Noch keine Prüfung angelegt.</p>'}
+      <p class="hint mt-aus-auswahl">${teile.length
+        ? `Neue Prüfung aus der <b>Auswahl oben</b>: <b>${teile.length} ${teile.length === 1 ? 'Stufe' : 'Stufen'}</b> – ${this.esc(this.teileText(teile.map(t => t.w)))}`
+        : 'Für eine neue Prüfung oben im Lernpfad oder unter Einzeln auswählen, was drankommt (ohne Drums, Piano und Rhythmus-Echo).'}</p>
+      ${keiner.length ? `<p class="mt-pruef-warnung">Noch von niemandem in der Klasse gespielt: ${this.esc(this.teileText(keiner.map(t => t.w)))}</p>` : ''}
+      <div class="inline-form mt-aufgabe-neu">
+        <label>Titel <input type="text" data-pf="titel" maxlength="60" placeholder="${this.esc(this.teileTitel(teile.map(t => t.w)) || 'Prüfung')}" value="${this.esc(form.titel)}"></label>
+        <label>Aufgaben je Stufe <select data-pf="je">${[1, 2, 3, 4, 5, 6].map(j => `<option value="${j}" ${j === form.je ? 'selected' : ''}>${j}</option>`).join('')}</select></label>
+        <span class="hint">${teile.length ? `= ${teile.length * form.je} Aufgaben, etwa ${Math.max(1, Math.round(teile.length * form.je * 20 / 60))} Minuten` : ''}</span>
+        <button class="primary small" data-mt="pruef-neu" data-icon="plus" ${teile.length ? '' : 'disabled'}>Prüfung anlegen</button>
+      </div>
+    </details>`;
+  },
+  async pruefLaden(cls) {
+    const mt = cls.musiktrainer;
+    if (this.pruefLaedt === mt.id) return;
+    this.pruefLaedt = mt.id;
+    try {
+      const d = await this.api(`/api/lehrer/klassen/${mt.id}/pruefungen`);
+      this.pruef = { klasseId: mt.id, pruefungen: d.pruefungen || [], versatz: d.jetzt - Date.now() / 1000 };
+    } catch (e) {
+      this.pruef = { klasseId: mt.id, pruefungen: [], ...(e.status === 404 ? { fehlt: true } : { fehler: e.message }) };
+    } finally {
+      this.pruefLaedt = null;
+    }
+    this.pruefZeichnen(cls);
+    // Solange eine Prüfung offen ist, alle 15 Sekunden nachsehen, wer abgegeben hat
+    clearTimeout(this.pruefUhr);
+    const jetzt = Date.now() / 1000 + (this.pruef.versatz || 0);
+    if (this.pruef.pruefungen.some(p => p.offenBis > jetzt - 60)) this.pruefUhr = setTimeout(() => {
+      if (document.getElementById('mt-pruef-box') && this.klasse()?.musiktrainer?.id === mt.id) this.pruefLaden(this.klasse());
+    }, 15000);
+  },
+  pruefZeichnen(cls) {
+    const box = document.getElementById('mt-pruef-box');
+    if (!box || cls.musiktrainer?.id !== this.pruef?.klasseId) return;
+    const zurueck = this.ankerMerken(box.querySelector('summary'));
+    box.innerHTML = this.pruefHtml(cls);
+    Icons.hydrate(box);
+    zurueck();
+  },
+  async pruefAktion(cls, aktion, b) {
+    const id = +b.dataset.id;
+    const p = this.pruef?.pruefungen.find(x => x.id === id);
+    try {
+      if (aktion === 'pruef-neu') {
+        const teile = this.auswahlTeile(cls, this.pruefSpiele()).map(t => t.w);
+        if (!teile.length) return alert('Oben erst auswählen, was in der Prüfung drankommt.');
+        const f = this.pfForm;
+        await this.api(`/api/lehrer/klassen/${cls.musiktrainer.id}/pruefungen`, { methode: 'POST',
+          body: { titel: (f.titel || '').trim() || this.teileTitel(teile) || 'Prüfung', aufgaben: teile, je: f.je } });
+        f.titel = '';
+        this.pfOffen = true;
+      } else if (aktion === 'pruef-auf') {
+        await this.api(`/api/lehrer/pruefungen/${id}`, { methode: 'PATCH', body: { minuten: this.pfForm?.min || 20 } });
+        this.pfAuf = (this.pfAuf || new Set()).add(id);
+      } else if (aktion === 'pruef-zu') {
+        if (!confirm('Prüfung schließen? Wer noch schreibt, gibt automatisch ab (Offenes zählt als falsch).')) return;
+        await this.api(`/api/lehrer/pruefungen/${id}`, { methode: 'PATCH', body: { minuten: 0 } });
+      } else if (aktion === 'pruef-frei') {
+        await this.api(`/api/lehrer/pruefungen/${id}`, { methode: 'PATCH', body: { frei: !p?.frei } });
+      } else if (aktion === 'pruef-weg') {
+        if (!confirm(`Prüfung „${p?.titel}“ mit allen Abgaben löschen?`)) return;
+        await this.api(`/api/lehrer/pruefungen/${id}`, { methode: 'DELETE' });
+      } else if (aktion === 'pruef-nach') {
+        if (!confirm('Abgabe dieses Kindes löschen? Es kann die Prüfung dann neu schreiben, sobald sie offen ist.')) return;
+        await this.api(`/api/lehrer/pruefungen/${id}/abgaben/${+b.dataset.sid}`, { methode: 'DELETE' });
+      }
+    } catch (e) {
+      return alert('Das ging nicht: ' + e.message);
+    }
+    this.pruef = null;
+    this.pruefLaden(cls);
+  },
+
   aufgabeNeu(cls) {
     const mt = cls.musiktrainer, f = this.afForm;
     if (!f?.bis || !/^\d{4}-\d{2}-\d{2}$/.test(f.bis)) return alert('Bitte ein Datum für die Frist wählen.');
+    const teile = this.auswahlTeile(cls, this.aufgabenSpiele()).map(t => t.w);
+    if (!teile.length) return alert('Oben erst auswählen, was zur Aufgabe gehört.');
     mt.aufgaben = [...(mt.aufgaben || []), {
-      id: Date.now().toString(36).slice(-8), spiel: f.spiel, stufe: +f.stufe, ziel: +f.ziel, bis: f.bis, seit: Math.floor(Date.now() / 1000),
+      id: Date.now().toString(36).slice(-8), titel: (f.titel || '').trim() || this.teileTitel(teile), liste: teile,
+      ziel: +f.ziel, bis: f.bis, seit: Math.floor(Date.now() / 1000),
     }].slice(0, this.AUFGABEN_MAX);
+    f.titel = '';
     this.afOffen = true;
     Classes.persist();
     this.aufgabenSenden(cls, true);

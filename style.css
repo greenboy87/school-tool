@@ -3679,3 +3679,12 @@ dialog.ex-assistent::backdrop { background: rgba(0, 0, 0, .55); }
 
 /* „Nicht gespielt zählt als 6“: rote 6 mit rotem Rand, ohne Füllung */
 .mt-kreis.fehlt6 { background: transparent; border: 2px solid #f87171; color: #f87171; font-weight: 800; }
+
+/* Prüfungen im music-trainer-Reiter (seit v539) */
+.mt-pruefungen .mt-pruef.offen { border-left: 3px solid #a78bfa; padding-left: .5rem; }
+.mt-pruef-knoepfe { margin: .35rem 0; align-items: center; }
+.mt-pruef-offen { color: #a78bfa; font-weight: 700; }
+.mt-pruef-warnung { color: #f59e0b; margin: .3rem 0; }
+.mt-pruef-tabelle { margin-top: .4rem; }
+.mt-pruef-tabelle td, .mt-pruef-tabelle th { padding: .2rem .5rem; text-align: left; }
+.mt-aus-auswahl { margin: .5rem 0 .3rem; }
