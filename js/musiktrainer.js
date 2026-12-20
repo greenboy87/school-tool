@@ -2067,7 +2067,7 @@ const Musiktrainer = {
     const einfach = localStorage.getItem('schooltool-mt-sb-einfach') === 'an';
     const gesamtKopf = { note: 'Note', sterne: 'Sterne', prozent: 'Ø %', richtige: 'Richtige', punkte: 'Punkte' }[modus];
     const tabelleHtml = einfach ? `
-      <p class="mt-sb-spiele">${auswahl.map(a => `<span>${this.esc(a.spiel.bereich)}: <b>${this.esc(a.spiel.titel.replace(/ · Sterne sammeln$/, ''))}</b> ${this.esc(a.spiel.stufen[a.stufe] || '')}</span>`).join('')}</p>
+      <div class="mt-zaehlt mt-sb-zaehlt">${this.zaehltNachBereich(this.spieleGruppen(auswahl))}</div>
       <div class="mt-tabelle-rahmen">
       <table class="mt-tabelle mt-notentabelle mt-scoreboard mt-sb-einfach">
         <thead><tr><th>Platz</th><th>Name</th><th>Gespielt</th><th class="mt-gesamtkopf">${gesamtKopf}</th></tr></thead>
@@ -2083,7 +2083,7 @@ const Musiktrainer = {
     b.innerHTML = `
       <div class="mt-beamer-kopf">
         <div>
-          <h2>${this.esc(cls.name)} · ${this.esc(this.kategorienText(mt, true))}</h2>
+          <h2>${this.esc(cls.name)} · ${this.esc([...new Set(auswahl.map(a => a.spiel.bereich))].join(', '))}</h2>
           <p>${{ note: 'Note', sterne: 'Sterne', prozent: 'Prozent richtig', richtige: 'Richtige der besten Runde', punkte: 'Punkte-Rekord' }[modus]} je Aufgabe${['punkte', 'richtige'].includes(modus) ? '' : ' – Schnitt deiner 3 besten Runden'}. Üben lohnt sich!</p>
         </div>
         ${(() => {
@@ -2611,6 +2611,14 @@ const Musiktrainer = {
   /* Welche Aufgaben zählen – nach Kategorie gebündelt (Tom, 20.12.2026: die lange Liste war „doof“):
      je Kategorie eine Zeile mit den Spielen; haben alle Spiele dieselben Stufen, stehen sie einmal dahinter
      (aufeinanderfolgende als „Jun. 1 – Profi“), sonst je Spiel in Klammern. */
+  spieleGruppen(auswahl) {
+    const spiele = [];
+    auswahl.forEach(a => {
+      const g = spiele.find(x => x.spiel === a.spiel);
+      if (g) g.stufen.push(a.stufe); else spiele.push({ spiel: a.spiel, stufen: [a.stufe] });
+    });
+    return spiele;
+  },
   zaehltNachBereich(spiele) {
     const kurz = t => this.etappeKurz(t);
     const spanne = g => {
@@ -2643,12 +2651,7 @@ const Musiktrainer = {
     if (!auswahl.length) return alert('Erst oben Bereich, Spiel und Stufe wählen.');
     this.qrSeite = null;
     const b = this.beamerEbene();
-    const spiele = [];
-    auswahl.forEach(a => {
-      const g = spiele[spiele.length - 1];
-      if (g?.spiel === a.spiel) g.stufen.push(a.stufe);
-      else spiele.push({ spiel: a.spiel, stufen: [a.stufe] });
-    });
+    const spiele = this.spieleGruppen(auswahl);
     const spiegel = [1, 2, 3, 4, 5, 6].map(n => zeilen.filter(z => z.schnitt !== null && Math.round(z.schnitt) === n).length);
     const ohne = zeilen.filter(z => z.schnitt === null).length;
     const hoechst = Math.max(1, ...spiegel, ohne);

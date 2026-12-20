@@ -3666,3 +3666,6 @@ dialog.ex-assistent::backdrop { background: rgba(0, 0, 0, .55); }
 .mt-zaehlt-zeile > b { white-space: nowrap; }
 .mt-zaehlt-zeile > span { color: var(--text); line-height: 1.4; }
 .mt-zaehlt .mt-zaehlt-stufen { color: var(--muted); white-space: nowrap; }
+
+/* Scoreboard (einfach): gewertete Aufgaben je Kategorie in einer Zeile statt endloser Liste (Tom, 20.12.2026) */
+.mt-sb-zaehlt { width: fit-content; max-width: min(100%, 70rem); margin: 0 auto 1.1rem; font-size: 1rem; gap: .35rem 1.2rem; }
