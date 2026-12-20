@@ -1433,7 +1433,7 @@ const Musiktrainer = {
     const name = c.art === 'bereich' ? c.b.name : `${c.b.name}: ${c.sp.spiel.titel}`;
     const liste = c.idx.map(i => bestwerte[i]);
     const gespielt = liste.filter(v => v?.sterne);
-    if (!gespielt.length) return leer === 'offen' ? `<span class="mt-kreis offen" title="${this.esc(`${name}: noch nichts gespielt`)}">offen</span>` : '<span class="hint">·</span>';
+    if (!gespielt.length) return leer === 'offen' ? `<span class="mt-kreis offen" title="${this.esc(`${name}: noch nichts gespielt`)}"></span>` : '<span class="hint">·</span>';
     const offen = liste.length - gespielt.length;
     const teil = offen ? ' teil' : '';
     const titel = this.esc(`${name}: ${gespielt.length} von ${liste.length} Aufgaben gespielt${offen ? ` (${offen} offen${mt.fehltAls6 ? ', zählen als 6' : ''})` : ''}`);
@@ -1482,7 +1482,7 @@ const Musiktrainer = {
      Prozent richtig, Punkte-Rekord); nicht gespielt: „offen“ (gestrichelt) oder nur ein Punkt */
   zelle(v, spiel, stufe, leer = 'offen') {
     const was = `${spiel.titel} – ${spiel.stufen[stufe]}`;
-    if (!v?.sterne) return leer === 'offen' ? `<span class="mt-kreis offen" title="${this.esc(`${was}: noch nicht gespielt`)}">offen</span>` : '<span class="hint">·</span>';
+    if (!v?.sterne) return leer === 'offen' ? `<span class="mt-kreis offen" title="${this.esc(`${was}: noch nicht gespielt`)}"></span>` : '<span class="hint">·</span>';
     const note = Math.min(6, 7 - v.sterne);
     const titel = this.esc(`${was}: beste Runden ${v.beste.join(', ')} Sterne → Note ${this.kurz(note)}${
       v.prozent !== null ? `, ${Math.round(v.prozent)} % richtig` : ''}${v.richtig >= 0 ? `, beste Runde ${v.richtig} richtig` : ''}, Rekord ${v.punkte} Punkte, ${v.runden}× gespielt`);
