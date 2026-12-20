@@ -375,7 +375,7 @@ const Musiktrainer = {
         <button class="small" data-mt="statistik" data-icon="gauge" title="Wie viel, wann und was geübt wird – ohne Namen, auch für den Beamer">Statistik</button>
         <button class="small" data-mt="klasse" data-icon="expand" title="Notenschlüssel, was zählt und Notenspiegel – ohne Namen">Notenschlüssel am Beamer</button>
         ${cls.gruppe ? '' : `<button class="small primary" data-mt="uebertragen" data-icon="pen" title="Die Noten der rechten Spalte als Spalte unter „Projekte & Noten“ eintragen">Noten in Klassenliste übertragen</button>`}
-        <button class="small" data-mt="kopieren" data-icon="clipboard" title="Name und Note als Liste kopieren">Kopieren</button>
+        <button class="small" data-mt="kopieren" data-icon="clipboard" title="Die angezeigte Tabelle kopieren – zum Einfügen in Excel, Numbers oder Word">Kopieren</button>
         <button class="small" data-mt="laden" data-icon="reset">Aktualisieren</button>
       </div>
       <div id="mt-auswertung"><p class="hint">Lade Ergebnisse …</p></div>`;
@@ -1986,15 +1986,51 @@ const Musiktrainer = {
     document.querySelector('.subtab-btn[data-subtab="projekte"]').click();
   },
 
+  /* Kopieren = genau die Tabelle, die gerade zu sehen ist (Tom, 20.12.2026): alle sichtbaren Spalten mit
+     mehrzeiligen Köpfen zusammengefasst („Bassschlüssel – Blitzlesen – J“), als Tabelle für Excel/Numbers/Word
+     (HTML) und als Tab-Text. Leere Kreise (nicht gespielt) bleiben leer. */
   async kopieren(cls) {
     if (!this.ergebnis) return;
-    const { zeilen } = this.notenZeilen(cls);
-    const text = zeilen.map(z => `${z.name}\t${this.komma(z.schnitt)}`).join('\n');
+    const tab = document.querySelector('#mt-auswertung table.mt-notentabelle');
+    if (!tab) return;
+    const text = el => (el.innerText || '').replace(/[▸▾▲▼↑↓]/g, '').replace(/\s+/g, ' ').trim();
+    const raster = (zeilen) => {
+      const out = [];
+      zeilen.forEach((tr, r) => {
+        out[r] = out[r] || [];
+        let c = 0;
+        [...tr.cells].forEach(td => {
+          while (out[r][c] !== undefined) c++;
+          const t = text(td), cs = td.colSpan || 1, rs = td.rowSpan || 1;
+          for (let i = 0; i < rs; i++) for (let j = 0; j < cs; j++) {
+            out[r + i] = out[r + i] || [];
+            out[r + i][c + j] = (i === 0 && j === 0) ? t : { von: t };
+          }
+          c += cs;
+        });
+      });
+      return out;
+    };
+    const kopf = raster([...tab.tHead.rows]);
+    const breite = Math.max(...kopf.map(z => z.length));
+    const kopfzeile = [];
+    for (let c = 0; c < breite; c++) {
+      const teile = [];
+      kopf.forEach(z => { const v = z[c]; const t = typeof v === 'string' ? v : v?.von; if (t && teile[teile.length - 1] !== t) teile.push(t); });
+      kopfzeile.push(teile.join(' – '));
+    }
+    const rumpf = raster([...tab.tBodies].flatMap(tb => [...tb.rows]).filter(tr => tr.offsetParent !== null))
+      .map(z => Array.from({ length: breite }, (_, c) => typeof z[c] === 'string' ? z[c] : ''));
+    const alle = [kopfzeile, ...rumpf];
+    const tsv = alle.map(z => z.join('\t')).join('\n');
+    const html = '<table>' + alle.map((z, r) => '<tr>' + z.map(v => `<${r ? 'td' : 'th'}>${this.esc(v)}</${r ? 'td' : 'th'}>`).join('') + '</tr>').join('') + '</table>';
     try {
-      await navigator.clipboard.writeText(text);
-      alert(`${zeilen.length} Zeilen kopiert (Name und Note).`);
+      if (window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({
+        'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([tsv], { type: 'text/plain' }) })]);
+      else await navigator.clipboard.writeText(tsv);
+      alert(`Tabelle kopiert: ${rumpf.length} Zeilen, ${breite} Spalten – so, wie sie gerade angezeigt wird.`);
     } catch {
-      prompt('Kopieren ging nicht automatisch – hier markieren und kopieren:', text);
+      prompt('Kopieren ging nicht automatisch – hier markieren und kopieren:', tsv);
     }
   },
 
