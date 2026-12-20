@@ -2829,7 +2829,7 @@ button.plan-thema-wort.folge { color: var(--muted); font-style: normal; font-wei
 .mt-kat-ueberschrift:hover .mt-kat-alle-hinweis { opacity: .8; }
 .mt-kat-bereich { min-width: 5.2rem; font-size: .75rem; font-weight: 600; color: var(--muted); }
 .mt-chip .hint { font-size: .72rem; }
-.mt-knoepfe { margin: 0 0 0 auto; align-self: flex-end; gap: .35rem; }
+.mt-knoepfe { margin: 0 0 .3rem; gap: .35rem; justify-content: flex-start; }
 .mt-meine-note { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0 0 .4rem; }
 .mt-chip { display: inline-flex; align-items: center; gap: .25rem; font-size: .8rem; padding: .15rem .5rem; border: 1px solid var(--border); border-radius: 99px; cursor: pointer; }
 .mt-chip:has(input:checked) { background: var(--active-soft); border-color: var(--accent); }
@@ -3691,11 +3691,10 @@ dialog.ex-assistent::backdrop { background: rgba(0, 0, 0, .55); }
 
 /* Frist / Prüfung als Spalte rechts neben der Auswahl (v540) */
 .mt-kat-knoepfe { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
-.mt-seite-wahl { display: inline-flex; gap: .3rem; margin-left: .4rem; }
+.mt-seite-wahl { display: inline-flex; gap: .3rem; }
 .mt-seite-wahl button { display: inline-flex; align-items: center; gap: .3rem; }
 .mt-seite-wahl button svg { width: 14px; height: 14px; }
 .mt-seite-wahl button[aria-pressed="true"] { background: var(--accent-grad); color: var(--on-accent); border-color: transparent; }
-.mt-kat-rumpf.mit-seite { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 1rem; align-items: start; }
 .mt-kat-links { min-width: 0; }
 .mt-seite { border: 1px solid var(--border); border-radius: 12px; padding: .6rem .8rem; font-size: .86rem; }
 .mt-seite h4 { margin: 0 0 .2rem; }
@@ -3706,7 +3705,6 @@ dialog.ex-assistent::backdrop { background: rgba(0, 0, 0, .55); }
 .mt-seite .mt-aufgaben-liste { margin: .3rem 0 0; }
 .mt-seite .mt-pruef-knoepfe { flex-wrap: wrap; gap: .3rem; }
 .mt-seite .mt-pruef-knoepfe select { padding: .15rem .3rem; font-size: .8rem; }
-@media (max-width: 900px) { .mt-kat-rumpf.mit-seite { grid-template-columns: 1fr; } }
 /* Auswerte-Fenster der Prüfung */
 dialog.mt-pruef-dlg { width: min(1000px, 94vw); }
 .mt-pruef-dlg .mt-detail-kopf { gap: .6rem; }
@@ -3715,3 +3713,18 @@ dialog.mt-pruef-dlg { width: min(1000px, 94vw); }
 .mt-pruef-dlg .mt-pruef-tabelle { width: 100%; }
 .mt-nur-icon { padding-left: .5rem; padding-right: .5rem; }
 .mt-nur-icon svg.icon { margin: 0; }
+
+/* Kopf des music-trainer-Reiters: alles linksbündig, eine Aufgabe je Zeile (v544) */
+.mt-kopf { display: flex; flex-direction: column; align-items: flex-start; gap: .55rem; margin-bottom: .7rem; }
+.mt-kopf h3 { margin: 0; }
+.mt-kopf-knoepfe { justify-content: flex-start; }
+.mt-kopf .mt-zugang { margin: 0; min-height: 2rem; }
+.mt-pw-klappe { min-width: 6.5rem; text-align: left; }
+.mt-kat-zeile, .mt-kategorien .mt-kat-knoepfe { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; margin: 0; }
+.mt-seite-zeile { margin-top: .5rem; }
+.mt-seite { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 1.4rem; align-items: start; margin-top: .2rem; }
+.mt-seite-liste .mt-seite-unter:first-child { margin-top: 0; }
+@media (max-width: 760px) { .mt-seite { grid-template-columns: 1fr; } }
+.mt-filter { margin: .9rem 0 .55rem; }
+.mt-kat-klappe { min-width: 2.2rem; font-size: 1rem; line-height: 1; padding-left: .55rem; padding-right: .55rem; }
+.mt-kategorien .mt-kat-knoepfe { min-height: 2.1rem; }

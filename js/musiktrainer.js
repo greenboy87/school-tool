@@ -339,21 +339,18 @@ const Musiktrainer = {
       ${cls.gruppe ? `<div class="projekt-header">
         <h3 data-icon="list">Ergebnisse: ${this.esc(cls.name)}</h3>
         <div class="btn-row"><button class="small" data-mt="gruppe-zu" data-icon="x">Schließen</button></div>
-      </div>` : `<div class="projekt-header">
+      </div>` : `<div class="mt-kopf">
         <h3 data-icon="music">music-trainer</h3>
-        <div class="btn-row">
+        <div class="btn-row mt-kopf-knoepfe">
           <button class="primary" data-mt="namen" data-icon="list" title="Namensliste mit Passwort groß am Beamer">Liste</button>
           <button data-mt="qr" data-icon="expand" title="QR-Anmeldung am Beamer: ein QR-Code je Kind – als Notlösung, wenn das Eintippen nicht klappt">QR-Anmeldung</button>
           <button data-mt="nurqr" data-icon="expand" title="Großer QR-Code zum music-trainer am Beamer – zum Spielen ohne Anmeldung">QR</button>
           <button data-mt="liste" data-icon="printer" title="Namensliste drucken">Liste</button>
           <button data-mt="drucken" data-icon="printer" title="Kärtchen mit Benutzername und Passwort drucken">Kärtchen</button>
+          ${ohne.length ? `<button class="small" data-mt="nachtragen" data-icon="plus">${ohne.length} neue Kinder einrichten</button>` : ''}
         </div>
-      </div>
-      <p class="mt-zugang">Klassenpasswort <code>${this.pw(mt.passwort)}</code>
-        <button class="small" data-mt="pw" data-icon="reset">ändern</button>
-        ${ohne.length ? `<button class="small" data-mt="nachtragen" data-icon="plus">${ohne.length} neue Kinder einrichten</button>` : ''}
-        <button class="small danger" data-mt="loeschen" data-icon="trash" title="Klasse samt Ergebnissen vom Server löschen – etwa am Schuljahresende">Vom Server löschen</button>
-      </p>`}
+        <p class="mt-zugang">${this.zugangHtml(mt)}</p>
+      </div>`}
       <div id="mt-login"></div>
       ${this.kategorienHtml(mt)}
       <div class="mt-filter inline-form">
@@ -376,6 +373,7 @@ const Musiktrainer = {
             .map(([v, t]) => `<option value="${v}" ${this.filter.sortierung === v ? 'selected' : ''}>${t}</option>`).join('')}
         </select></label>
         <label class="mt-haken"><input type="checkbox" data-mt-option="fehltAls6" ${mt.fehltAls6 ? 'checked' : ''}> Nicht gespielt zählt als 6</label>
+      </div>
       <div class="btn-row mt-knoepfe">
         <button class="small" data-mt="scoreboard" data-icon="podest" title="Die Tabelle als Rangliste im Vollbild – zum Zeigen am Beamer">Scoreboard</button>
         <button class="small" data-mt="statistik" data-icon="gauge" title="Wie viel, wann und was geübt wird – ohne Namen, auch für den Beamer">Statistik</button>
@@ -385,11 +383,18 @@ const Musiktrainer = {
         <button class="small mt-nur-icon" data-mt="kopieren" data-icon="clipboard" aria-label="Kopieren" title="Kopieren – die angezeigte Tabelle zum Einfügen in Excel, Numbers oder Word"></button>
         <button class="small mt-nur-icon" data-mt="laden" data-icon="reset" title="Aktualisieren" aria-label="Aktualisieren"></button>
       </div>
-      </div>
       <div id="mt-auswertung"><p class="hint">Lade Ergebnisse …</p></div>`;
     Icons.hydrate(el);
     // Nur holen, wenn der Reiter offen ist – nicht bei jedem Klassenwechsel
     if (cls.gruppe || el.classList.contains('active')) this.laden();
+  },
+
+  zugangHtml(mt) {
+    return `<button class="small mt-pw-klappe" data-mt="pw-klappe" aria-expanded="${!!this.pwOffen}"
+        title="Klassenpasswort zeigen, ändern oder die Klasse vom Server löschen">${this.pwOffen ? '▾' : '▸'} Passwort</button>
+      ${this.pwOffen ? `<code>${this.pw(mt.passwort)}</code>
+        <button class="small" data-mt="pw" data-icon="reset">ändern</button>
+        <button class="small danger" data-mt="loeschen" data-icon="trash" title="Klasse samt Ergebnissen vom Server löschen – etwa am Schuljahresende">Vom Server löschen</button>` : ''}`;
   },
 
   /* ---------- Kategorien: welche Spiele und Stufen die Tabelle zeigt und benotet ---------- */
@@ -496,32 +501,35 @@ const Musiktrainer = {
     const vorher = mt.kategorienVorher;
     return `
       <div class="mt-kategorien">
-        <div class="mt-kat-knoepfe">
-          <button type="button" class="small mt-kat-klappe" data-mt="kat-klappe" aria-expanded="${!this.katZu}"
-            title="Die Auswahl für die Note ein- oder ausklappen">${this.zweiText(this.katZu, 'Auswahl ändern', 'Auswahl einklappen')}</button>
+        <div class="mt-kat-zeile">
           <span class="mt-ansicht-wahl" role="group" aria-label="Auswahl für die Note">
             <button type="button" data-mt="lp-ansicht" data-wert="pfad" aria-pressed="${!!this.lpAnsicht}"
               title="Nach Etappen wählen wie im Lernpfad der Kinder">Lernpfad</button>
             <button type="button" data-mt="lp-ansicht" data-wert="einzeln" aria-pressed="${!this.lpAnsicht}"
               title="Einzeln nach Bereich, Spiel und Stufe wählen">Einzeln</button>
           </span>
+        </div>
+        <div class="mt-kat-knoepfe">
+          <button type="button" class="small mt-kat-klappe" data-mt="kat-klappe" aria-expanded="${!this.katZu}"
+            aria-label="${this.katZu ? 'Auswahl aufklappen' : 'Auswahl einklappen'}"
+            title="${this.katZu ? 'Auswahl aufklappen' : 'Auswahl einklappen'}">${this.katZu ? '▸' : '▾'}</button>
           ${this.lpAnsicht && !this.katZu ? `<button type="button" class="small mt-lp-schalter mt-lp-lv" data-mt="lp-lv" aria-pressed="${this.lpLevel}"
             title="Levelnummern (Lv. 1–5 …) neben den Etappen ein- oder ausblenden. Etappe antippen wählt sie an oder ab, halb gefüllt = nur ein Teil gewählt.">Level zeigen</button>` : ''}
-          ${this.klasse()?.gruppe ? '' : `<span class="mt-seite-wahl" role="group" aria-label="Aus der Auswahl machen">
+        </div>
+        <div class="mt-kat-links">
+        ${this.katZu ? `<p class="hint mt-kat-kurz">Gewählt: ${this.esc(this.kategorienText(mt))}</p>` : this.lpAnsicht ? this.lernpfadHtml(k, vorher) : `
+        <div class="mt-ez-alle">${this.alleZeile(k, vorher)}</div>
+        <div class="mt-ez">${bereiche.map(b => this.katKarte(k, b, chip, titel, gruppen)).join('')}</div>`}
+        </div>
+        ${this.klasse()?.gruppe ? '' : `<div class="mt-kat-zeile mt-seite-zeile">
+          <span class="mt-seite-wahl" role="group" aria-label="Aus der Auswahl machen">
             <button type="button" class="small" data-mt="seite" data-wert="frist" aria-pressed="${this.seite === 'frist'}"
               title="Aufgaben mit Frist: aus der Auswahl eine Aufgabe für die Kinder machen">${Icons.raw('calendar')}Frist</button>
             <button type="button" class="small" data-mt="seite" data-wert="pruefung" aria-pressed="${this.seite === 'pruefung'}"
               title="Prüfung: aus der Auswahl eine Prüfung machen, öffnen und auswerten">${Icons.raw('check')}Prüfung</button>
-          </span>`}
+          </span>
         </div>
-        <div class="mt-kat-rumpf${this.seite && !this.klasse()?.gruppe ? ' mit-seite' : ''}">
-          <div class="mt-kat-links">
-        ${this.katZu ? `<p class="hint mt-kat-kurz">Gewählt: ${this.esc(this.kategorienText(mt))}</p>` : this.lpAnsicht ? this.lernpfadHtml(k, vorher) : `
-        <div class="mt-ez-alle">${this.alleZeile(k, vorher)}</div>
-        <div class="mt-ez">${bereiche.map(b => this.katKarte(k, b, chip, titel, gruppen)).join('')}</div>`}
-          </div>
-          ${this.seite && !this.klasse()?.gruppe ? `<aside class="mt-seite" id="mt-seite">${this.seiteHtml(this.klasse())}</aside>` : ''}
-        </div>
+        ${this.seite ? `<div class="mt-seite" id="mt-seite">${this.seiteHtml(this.klasse())}</div>` : ''}`}
       </div>`;
   },
 
@@ -794,7 +802,7 @@ const Musiktrainer = {
   },
 
   // Umschalter, nach denen neu gezeichnet wird: Der Knopf bleibt, wo er war
-  HALTEN: ['kat-auf', 'kat-bereich-alle', 'kat-alle', 'kat-alles', 'spalte-auf', 'alle-spalten', 'leere-spalten', 'lp-ansicht', 'kat-klappe', 'kat-zurueck', 'lp-etappe', 'lp-bereich', 'lp-lv', 'seite'],
+  HALTEN: ['kat-auf', 'kat-bereich-alle', 'kat-alle', 'kat-alles', 'spalte-auf', 'alle-spalten', 'leere-spalten', 'lp-ansicht', 'kat-klappe', 'kat-zurueck', 'lp-etappe', 'lp-bereich', 'lp-lv', 'seite', 'pw-klappe'],
 
   async klick(e) {
     const k = e.target.closest?.('[data-sort], [data-mt]');
@@ -962,6 +970,13 @@ const Musiktrainer = {
     if (aktion === 'namen') return this.namenslisteZeigen(cls.name, cls.musiktrainer.passwort, zugaenge());
     if (aktion === 'liste') return this.listeDrucken(cls.name, cls.musiktrainer.passwort, zugaenge());
     if (aktion === 'drucken') return this.drucken(cls.name, cls.musiktrainer.passwort, zugaenge());
+    if (aktion === 'pw-klappe') {
+      // Passwort und Klassen-Funktionen auf- und zuklappen; nur die Zeile neu, der Knopf bleibt an seinem Platz
+      this.pwOffen = !this.pwOffen;
+      const z = b.closest('.mt-zugang');
+      if (z) { z.innerHTML = this.zugangHtml(cls.musiktrainer); Icons.hydrate(z); z.querySelector('[data-mt="pw-klappe"]')?.focus(); }
+      return;
+    }
     if (aktion === 'pw') {
       const neu = prompt('Neues Klassenpasswort (4 bis 30 Zeichen). Alle Kinder brauchen dann das neue.', cls.musiktrainer.passwort);
       if (!neu || neu === cls.musiktrainer.passwort) return;
@@ -1775,7 +1790,7 @@ const Musiktrainer = {
     const ende = bis => new Date(bis + 'T23:59:59').getTime() / 1000;
     const zielText = z => (z ? `mind. ${z} ${z === 1 ? 'Stern' : 'Sterne'}` : 'einmal spielen');
     if (!klasse) return '<h4>Aufgaben mit Frist</h4><p class="hint">Lade …</p>';
-    return `<h4>Aufgaben mit Frist</h4>
+    return `<div class="mt-seite-neu"><h4>Neue Aufgabe mit Frist</h4>
       <p class="hint">Die Kinder sehen sie im music-trainer auf der Startseite.</p>
       ${liste.length < this.AUFGABEN_MAX ? `<p class="mt-aus-auswahl">${teile.length
           ? `<b>Neu aus der Auswahl links:</b> <span title="${this.esc(this.teileText(teile.map(t => t.w)))}">${teile.length} ${teile.length === 1 ? 'Stufe' : 'Stufen'} aus ${this.esc(this.teileTitel(teile.map(t => t.w)))}</span>`
@@ -1787,6 +1802,7 @@ const Musiktrainer = {
         <label>bis <input type="date" data-af="bis" value="${form.bis}"></label>
         <button class="primary small" data-mt="aufgabe-neu" data-icon="plus" ${teile.length ? '' : 'disabled'}>Aufgabe stellen</button>
       </div>` : `<p class="hint">Höchstens ${this.AUFGABEN_MAX} Aufgaben – erst eine löschen.</p>`}
+      </div><div class="mt-seite-liste">
       ${liste.length ? `<h5 class="mt-seite-unter">Gestellt (${liste.length})</h5><ul class="mt-aufgaben-liste">${liste.map(a => {
         const erledigt = stand[a.id] || {};
         const fertig = kinder.filter(s => erledigt[s.mt.id]);
@@ -1806,7 +1822,7 @@ const Musiktrainer = {
             ${fertig.length ? `<p class="hint"><b>Erledigt:</b> ${fertig.map(s => this.esc(this.name(s)) + (spaet.includes(s) ? ' (verspätet)' : '')).join(', ')}</p>` : ''}
           </details>` : ''}
         </li>`;
-      }).join('')}</ul>` : ''}`;
+      }).join('')}</ul>` : '<p class="hint">Noch keine Aufgabe gestellt.</p>'}</div>`;
   },
   /* ---------- Prüfungen (Tom, 20.12.2026) ----------
      Aus der Auswahl oben wird eine Prüfung: je Stufe „je“ Aufgaben, alle gleich viel wert. Die Lehrkraft öffnet sie
@@ -1866,7 +1882,7 @@ const Musiktrainer = {
         </div>
       </li>`;
     };
-    return `<h4>Prüfungen</h4>
+    return `<div class="mt-seite-neu"><h4>Neue Prüfung</h4>
       <p class="hint">In der Stunde öffnen – die Kinder schreiben sie im music-trainer, ein Versuch.</p>
       <p class="mt-aus-auswahl">${teile.length
         ? `<b>Neu aus der Auswahl links:</b> <span title="${this.esc(this.teileText(teile.map(t => t.w)))}">${teile.length} ${teile.length === 1 ? 'Stufe' : 'Stufen'} aus ${this.esc(this.teileTitel(teile.map(t => t.w)))}</span>`
@@ -1878,9 +1894,10 @@ const Musiktrainer = {
         <span class="hint" id="mt-pf-umfang">${teile.length ? `= ${teile.length * form.je} Aufgaben, etwa ${Math.max(1, Math.round(teile.length * form.je * 20 / 60))} Minuten` : ''}</span>
         <button class="primary small" data-mt="pruef-neu" data-icon="plus" ${teile.length ? '' : 'disabled'}>Prüfung anlegen</button>
       </div>
+      </div><div class="mt-seite-liste">
       ${liste.length ? `<h5 class="mt-seite-unter">Angelegt (${liste.length})
         <button class="small mt-nur-icon" data-mt="pruef-laden" data-icon="reset" aria-label="Aktualisieren" title="Aktualisieren – wer hat abgegeben? (läuft bei offener Prüfung alle 15 s von selbst)"></button></h5>
-        <ul class="mt-aufgaben-liste">${liste.map(zeile).join('')}</ul>` : ''}`;
+        <ul class="mt-aufgaben-liste">${liste.map(zeile).join('')}</ul>` : '<p class="hint">Noch keine Prüfung angelegt.</p>'}</div>`;
   },
 
   /* ---------- Auswerten: Notenschlüssel wie bei der Ex (Balken mit Griffen), Notenbild, Liste ----------
