@@ -2829,7 +2829,7 @@ button.plan-thema-wort.folge { color: var(--muted); font-style: normal; font-wei
 .mt-kat-ueberschrift:hover .mt-kat-alle-hinweis { opacity: .8; }
 .mt-kat-bereich { min-width: 5.2rem; font-size: .75rem; font-weight: 600; color: var(--muted); }
 .mt-chip .hint { font-size: .72rem; }
-.mt-knoepfe { margin: 0 0 .6rem; }
+.mt-knoepfe { margin: 0 0 0 auto; align-self: flex-end; gap: .35rem; }
 .mt-meine-note { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0 0 .4rem; }
 .mt-chip { display: inline-flex; align-items: center; gap: .25rem; font-size: .8rem; padding: .15rem .5rem; border: 1px solid var(--border); border-radius: 99px; cursor: pointer; }
 .mt-chip:has(input:checked) { background: var(--active-soft); border-color: var(--accent); }
@@ -3688,3 +3688,30 @@ dialog.ex-assistent::backdrop { background: rgba(0, 0, 0, .55); }
 .mt-pruef-tabelle { margin-top: .4rem; }
 .mt-pruef-tabelle td, .mt-pruef-tabelle th { padding: .2rem .5rem; text-align: left; }
 .mt-aus-auswahl { margin: .5rem 0 .3rem; }
+
+/* Frist / Prüfung als Spalte rechts neben der Auswahl (v540) */
+.mt-kat-knoepfe { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.mt-seite-wahl { display: inline-flex; gap: .3rem; margin-left: .4rem; }
+.mt-seite-wahl button { display: inline-flex; align-items: center; gap: .3rem; }
+.mt-seite-wahl button svg { width: 14px; height: 14px; }
+.mt-seite-wahl button[aria-pressed="true"] { background: var(--accent-grad); color: var(--on-accent); border-color: transparent; }
+.mt-kat-rumpf.mit-seite { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 1rem; align-items: start; }
+.mt-kat-links { min-width: 0; }
+.mt-seite { border: 1px solid var(--border); border-radius: 12px; padding: .6rem .8rem; font-size: .86rem; }
+.mt-seite h4 { margin: 0 0 .2rem; }
+.mt-seite h5.mt-seite-unter { margin: .9rem 0 .2rem; display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-size: .82rem; }
+.mt-seite-form { display: grid; gap: .45rem; margin: .4rem 0; }
+.mt-seite-form label { display: flex; flex-direction: column; gap: .15rem; font-size: .78rem; color: var(--muted); }
+.mt-seite-form button { justify-self: start; }
+.mt-seite .mt-aufgaben-liste { margin: .3rem 0 0; }
+.mt-seite .mt-pruef-knoepfe { flex-wrap: wrap; gap: .3rem; }
+.mt-seite .mt-pruef-knoepfe select { padding: .15rem .3rem; font-size: .8rem; }
+@media (max-width: 900px) { .mt-kat-rumpf.mit-seite { grid-template-columns: 1fr; } }
+/* Auswerte-Fenster der Prüfung */
+dialog.mt-pruef-dlg { width: min(1000px, 94vw); }
+.mt-pruef-dlg .mt-detail-kopf { gap: .6rem; }
+.mt-pruef-schluessel { margin: 1rem 0; }
+.mt-pruef-schluessel .ex-ns-balken { padding-left: 8.4rem; }
+.mt-pruef-dlg .mt-pruef-tabelle { width: 100%; }
+.mt-nur-icon { padding-left: .5rem; padding-right: .5rem; }
+.mt-nur-icon svg.icon { margin: 0; }

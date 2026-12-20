@@ -31,6 +31,7 @@ const Icons = {
     check:     '<path d="M20 6 9 17l-5-5"/>',
     userCheck: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/>',
     timer:     '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/>',
+    podest:    '<path d="M2 21h20"/><path d="M9 21V8h6v13"/><path d="M3 21v-8h6M15 21v-5h6v5"/><path d="m12 2 .9 1.8 2 .3-1.45 1.4.35 2L12 6.6l-1.8.9.35-2L9.1 4.1l2-.3z"/>',
     target:    '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
     volume:    '<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5.5a10 10 0 0 1 0 13"/>',
     reset:     '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
