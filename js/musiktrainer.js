@@ -2023,7 +2023,12 @@ const Musiktrainer = {
       .map(z => Array.from({ length: breite }, (_, c) => typeof z[c] === 'string' ? z[c] : ''));
     const alle = [kopfzeile, ...rumpf];
     const tsv = alle.map(z => z.join('\t')).join('\n');
-    const html = '<table>' + alle.map((z, r) => '<tr>' + z.map(v => `<${r ? 'td' : 'th'}>${this.esc(v)}</${r ? 'td' : 'th'}>`).join('') + '</tr>').join('') + '</table>';
+    // Word quetscht Tabellen ohne Breiten auf Seitenbreite (ein Buchstabe pro Zeile) – deshalb Rahmen, kleine
+    // Schrift, kein Umbruch in Zellen und Breiten in Zeichen; Excel/Numbers übernehmen das ebenso
+    const zeichen = Array.from({ length: breite }, (_, c) => Math.min(28, Math.max(3, ...alle.slice(1).map(z => (z[c] || '').length), c ? 3 : 10)));
+    const zelle = (v, r, c) => `<${r ? 'td nowrap' : 'th'} style="border:1px solid #999;padding:1pt 3pt;${r ? 'white-space:nowrap;' : ''}mso-width-source:userset;width:${zeichen[c] * 6 + 8}pt;${r ? '' : 'background:#eee;font-weight:bold;'}${c && r ? 'text-align:center;' : ''}">${this.esc(v)}</${r ? 'td' : 'th'}>`;
+    const html = `<html><head><meta charset="utf-8"></head><body><table border="1" cellspacing="0" cellpadding="2" style="border-collapse:collapse;font-family:Calibri,Arial,sans-serif;font-size:9pt;table-layout:auto">${
+      alle.map((z, r) => '<tr>' + z.map((v, c) => zelle(v, r, c)).join('') + '</tr>').join('')}</table></body></html>`;
     try {
       if (window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({
         'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([tsv], { type: 'text/plain' }) })]);
