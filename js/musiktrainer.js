@@ -2572,6 +2572,35 @@ const Musiktrainer = {
   /* Für die Klasse: Notenschlüssel, welche Aufgaben zählen und der Notenspiegel –
      ohne Namen, damit niemand die Noten der anderen sieht. Die eigene Note
      sieht jedes Kind im music-trainer unter „Meine Note“. */
+  /* Welche Aufgaben zählen – nach Kategorie gebündelt (Tom, 20.12.2026: die lange Liste war „doof“):
+     je Kategorie eine Zeile mit den Spielen; haben alle Spiele dieselben Stufen, stehen sie einmal dahinter
+     (aufeinanderfolgende als „Jun. 1 – Profi“), sonst je Spiel in Klammern. */
+  zaehltNachBereich(spiele) {
+    const kurz = t => this.etappeKurz(t);
+    const spanne = g => {
+      const reihe = this.reihe(g.spiel), pos = g.stufen.map(i => reihe.indexOf(i)).sort((a, b) => a - b);
+      const namen = pos.map(p => kurz(g.spiel.stufen[reihe[p]]));
+      const lueckenlos = pos.every((p, j) => !j || p === pos[j - 1] + 1);
+      if (pos.length === reihe.length && reihe.length > 1) return 'alle Stufen';
+      return lueckenlos && namen.length > 2 ? `${namen[0]} – ${namen[namen.length - 1]}` : namen.join(', ');
+    };
+    const name = sp => sp.titel.replace(/ · Sterne sammeln$/, '');
+    const bereiche = [];
+    spiele.forEach(g => {
+      let e = bereiche.find(x => x.b === g.spiel.bereich);
+      if (!e) bereiche.push(e = { b: g.spiel.bereich, liste: [] });
+      e.liste.push(g);
+    });
+    return bereiche.map(({ b, liste }) => {
+      const sp = liste.map(spanne);
+      const gleich = liste.length > 1 && sp.every(x => x === sp[0]);
+      const spielText = gleich ? liste.map(g => this.esc(name(g.spiel))).join(' · ')
+        : liste.map((g, j) => `${this.esc(name(g.spiel))} <span class="mt-zaehlt-stufen">(${this.esc(sp[j])})</span>`).join(' · ');
+      return `<div class="mt-zaehlt-zeile"><b>${this.esc(b)}</b><span>${spielText}${
+        gleich ? `<span class="mt-zaehlt-stufen"> – ${this.esc(sp[0])}</span>` : ''}</span></div>`;
+    }).join('');
+  },
+
   klasseZeigen(cls) {
     if (!this.ergebnis) return;
     const { auswahl, zeilen } = this.notenZeilen(cls);
@@ -2609,8 +2638,7 @@ const Musiktrainer = {
         </section>
         <section class="mt-klasse-block">
           <h3>${auswahl.length === 1 ? 'Diese Aufgabe zählt' : `Diese ${auswahl.length} Aufgaben zählen`}</h3>
-          <ul class="mt-zaehlt">${spiele.map(g => `<li><b>${this.esc(g.spiel.bereich)}: ${this.esc(g.spiel.titel)}</b>
-            <span>${g.stufen.map(i => this.esc(g.spiel.stufen[i])).join(' · ')}</span></li>`).join('')}</ul>
+          <div class="mt-zaehlt">${this.zaehltNachBereich(spiele)}</div>
           <p>Deine Note ist der Durchschnitt dieser Aufgaben. ${cls.musiktrainer.fehltAls6 ? 'Was du nicht gespielt hast, zählt als <b>6</b>.' : 'Was du noch nicht gespielt hast, zählt nicht mit.'}</p>
           <p>Deine eigene Note siehst du im music-trainer nach dem Anmelden unter <b>Meine Note</b>.</p>
         </section>
@@ -2618,7 +2646,7 @@ const Musiktrainer = {
           <h3>Notenspiegel der Klasse</h3>
           <div class="mt-spiegel">
             ${spiegel.map((n, i) => `<div><b>${n}</b><span class="mt-balken n${i + 1}" style="--hoehe:${n / hoechst}"></span><span class="mt-kreis n${i + 1}">${i + 1}</span></div>`).join('')}
-            <div><b>${ohne}</b><span class="mt-balken offen" style="--hoehe:${ohne / hoechst}"></span><span class="mt-kreis offen">offen</span></div>
+            <div><b>${ohne}</b><span class="mt-balken offen" style="--hoehe:${ohne / hoechst}"></span><span class="mt-kreis offen" title="noch nichts gespielt"></span></div>
           </div>
         </section>` : ''}
       </div>
@@ -2627,8 +2655,6 @@ const Musiktrainer = {
       </div>`;
     // Alles auf eine Beamer-Seite (Tom, 11.12.2026): lange Aufgabenliste zweispaltig, dann so weit verkleinern,
     // dass nichts mehr scrollt – nach dem Wechsel ins Vollbild noch einmal (beamerAnpassen)
-    const liste = b.querySelector('.mt-zaehlt');
-    if (liste) liste.classList.toggle('zweispaltig', spiele.length > 8);
     const inhalt = b.querySelector('.mt-klasse');
     this.beamerAnpassen = () => {
       inhalt.style.zoom = '';

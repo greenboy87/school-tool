@@ -3656,3 +3656,13 @@ dialog.ex-assistent::backdrop { background: rgba(0, 0, 0, .55); }
 .mt-ez .mt-chip:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
 .mt-ez .mt-chip:hover { border-color: var(--accent); }
 .mt-ez .mt-kat-chips { gap: .25rem; }
+
+/* Klassenansicht „So entsteht deine Note“ (Tom, 20.12.2026): Notenschlüssel einspaltig statt zusammengequetscht,
+   Aufgaben je Kategorie in einer Zeile */
+.mt-beamer .mt-schluessel { grid-template-columns: 1fr; gap: .45rem; }
+.mt-beamer .mt-schluessel > div { justify-content: flex-start; gap: 1.2rem; }
+.mt-zaehlt { display: grid; grid-template-columns: max-content 1fr; gap: .55rem 1.2rem; align-items: baseline; }
+.mt-zaehlt-zeile { display: contents; }
+.mt-zaehlt-zeile > b { white-space: nowrap; }
+.mt-zaehlt-zeile > span { color: var(--text); line-height: 1.4; }
+.mt-zaehlt .mt-zaehlt-stufen { color: var(--muted); white-space: nowrap; }
