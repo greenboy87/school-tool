@@ -2876,6 +2876,15 @@ button.plan-thema-wort.folge { color: var(--muted); font-style: normal; font-wei
 .mt-gruppenkopf.bereich { background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .mt-gruppenkopf.zu { min-width: 3.2rem; }
 .mt-gruppenkopf.bereich, .mt-gruppenkopf.mt-spielkopf.zu { box-shadow: inset 1px 0 0 var(--border); }
+/* Kopf ohne harte Kanten (Tom, 20.12.2026): der ganze Kopf gleich leicht hinterlegt, innen nur feine Linien,
+   unten eine einzige durchgehende Abschlusslinie – auch wenn ein Bereich auf- und der daneben zugeklappt ist.
+   Zugeklappte Köpfe und die Sortierköpfe reichen per rowspan bis unten, die letzte Kopfzeile sowieso. */
+.mt-notentabelle thead th { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.mt-notentabelle thead .mt-gruppenkopf.bereich:not(.zu),
+.mt-notentabelle thead .mt-spielkopf:not(.zu) { border-bottom: 1px solid var(--border) !important; }
+.mt-notentabelle thead tr:last-child th,
+.mt-notentabelle thead th.zu,
+.mt-notentabelle thead th.mt-sortierbar { border-bottom: 2px solid color-mix(in srgb, var(--accent-soft) 45%, transparent) !important; }
 .mt-klapp { display: inline-block; width: 1em; color: var(--accent); }
 .mt-anzahl { display: block; font-weight: 400; color: var(--muted); font-size: .68rem; white-space: nowrap; }
 .mt-anzahl .mt-klapp { width: .9em; }
