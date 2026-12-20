@@ -499,8 +499,8 @@ const Musiktrainer = {
           </span>
         </div>
         ${this.katZu ? `<p class="hint mt-kat-kurz">Gewählt: ${this.esc(this.kategorienText(mt))}</p>` : this.lpAnsicht ? this.lernpfadHtml(k, vorher) : `
-        ${this.alleZeile(k, vorher)}
-        <div class="mt-kat-karten">${bereiche.map(b => this.katKarte(k, b, chip, titel, gruppen)).join('')}</div>`}
+        <div class="mt-ez-alle">${this.alleZeile(k, vorher)}</div>
+        <div class="mt-ez">${bereiche.map(b => this.katKarte(k, b, chip, titel, gruppen)).join('')}</div>`}
       </div>`;
   },
 
@@ -508,34 +508,56 @@ const Musiktrainer = {
      so verschiebt sich beim An- und Abwählen nichts (Tom, 7.12.2026: „da springt alles rum“).
      Gleich benannte Stufen: eine Stufenzeile für alle Spiele; sonst je Spiel seine Stufen. */
   katKarte(k, b, chip, titel, gruppen) {
+    /* Einzelwahl, neu (Tom, 20.12.2026: „kompakter und schöner aufgeteilt“): eine Zeile je Kategorie wie im
+       Lernpfad – Pfeil klappt auf, Name wählt alles, rechts Anzahl und kurz, was gewählt ist. Aufgeklappt
+       darunter die Spiele und Stufen, Beschriftung links in fester Spalte. Die Chips sind weiter Checkboxen
+       (data-kat, dieselbe Logik wie bisher), nur ohne sichtbares Kästchen: an = farbig hinterlegt. */
     const alle = MT_SPIELE.filter(sp => sp.bereich === b);
     const an = k.bereiche.includes(b);
     const spielAn = sp => an && !k.ohne.includes(sp.id);
-    const spielChip = sp => chip('spiel', sp.id, spielAn(sp), this.esc(sp.titel.replace(/ · Sterne sammeln$/, '')), `${b}: ${sp.titel}`, b);
-    let inhalt;
-    if (!this.jeSpiel(alle)) {
-      inhalt = `<div class="mt-kat-zeile">${titel('Spiele', b)}<span class="mt-kat-chips">${alle.map(spielChip).join('')}</span></div>` +
-        gruppen(this.stufenListe(alle)).map(([g, liste]) => `<div class="mt-kat-zeile">${titel(g === 'Stufe' ? 'Stufen' : g, b)}
-          <span class="mt-kat-chips">${liste.map(st => chip('stufe', st.i, an && this.stufenVon(k, b).includes(st.i), this.esc(st.kurz), st.titel, b)).join('')}</span></div>`).join('');
-    } else {
-      inhalt = alle.map(sp => `<div class="mt-kat-spielblock">${spielChip(sp)}` +
-        gruppen(this.reihe(sp).map(i => ({ i, name: sp.stufen[i], titel: '' }))).map(([g, liste]) => `<div class="mt-kat-zeile">${g === 'Stufe' ? '' : titel(g, b, sp.id)}
-          <span class="mt-kat-chips">${liste.map(st => chip('stufe', st.i, spielAn(sp) && this.stufenVon(k, b, sp).includes(st.i), this.esc(st.kurz), `${sp.titel}: ${st.titel}`, b, sp.id)).join('')}</span></div>`).join('') +
-        '</div>').join('');
-    }
-    // Zugeklappt nur die Kopfzeile mit „x von y Levels“; aufgeklappt Spiele und Stufen (Tom, 7.12.2026)
+    const name = sp => sp.titel.replace(/ · Sterne sammeln$/, '');
+    const kurz = t => this.etappeKurz(t);
+    const spielChip = sp => chip('spiel', sp.id, spielAn(sp), this.esc(name(sp)), `${b}: ${sp.titel}`, b);
+    const je = this.jeSpiel(alle);
     const offen = this.katOffen.has(b);
     const gesamt = alle.reduce((n, sp) => n + this.reihe(sp).length, 0);
-    const gewaehlt = an ? alle.filter(spielAn).reduce((n, sp) => n + this.reihe(sp).filter(i => this.stufenVon(k, b, this.jeSpiel(alle) ? sp : undefined).includes(i)).length, 0) : 0;
-    return `<section class="mt-kat-karte${gewaehlt ? ' an' : ''}${offen ? ' offen' : ''}">
-      <button type="button" class="mt-kat-kopfzeile" data-mt="kat-auf" data-b="${this.esc(b)}" aria-expanded="${offen}"
-        title="${offen ? 'Zuklappen' : 'Spiele und Stufen zeigen'}">
-        <span class="mt-kat-kopf">${this.esc(b)}</span>
-        <span class="mt-kat-zahl">${gewaehlt ? `${gewaehlt} von ${gesamt} Levels` : 'nicht gewählt'}</span>
-        <span class="mt-kat-pfeil" aria-hidden="true">${offen ? '▴' : '▾'}</span>
-      </button>
-      ${offen ? `<div class="mt-kat-alle-zeile"><button type="button" class="small" data-mt="kat-bereich-alle" data-b="${this.esc(b)}"
-        title="Alle Spiele und Stufen dieser Kategorie an- oder abwählen">${gewaehlt === gesamt ? 'Alle abwählen' : 'Alle anwählen'}</button></div>${inhalt}` : ''}</section>`;
+    const gewaehlt = an ? alle.filter(spielAn).reduce((n, sp) => n + this.reihe(sp).filter(i => this.stufenVon(k, b, je ? sp : undefined).includes(i)).length, 0) : 0;
+    // Kurzfassung für die zugeklappte Zeile
+    let kurzText = '';
+    if (gewaehlt === gesamt) kurzText = 'alles';
+    else if (gewaehlt) {
+      const sp = alle.filter(spielAn);
+      kurzText = je ? sp.filter(x => this.reihe(x).some(i => this.stufenVon(k, b, x).includes(i))).map(name).join(', ')
+        : `${sp.length === alle.length ? 'alle Spiele' : sp.map(name).join(', ')} · ${this.stufenListe(alle).filter(st => this.stufenVon(k, b).includes(st.i)).map(st => kurz(st.name)).join(', ')}`;
+    }
+    let inhalt = '';
+    if (offen) {
+      const stufenChips = (liste, sp) => liste.map(st => chip('stufe', st.i, sp ? spielAn(sp) && this.stufenVon(k, b, sp).includes(st.i) : an && this.stufenVon(k, b).includes(st.i),
+        this.esc(kurz(st.kurz)), sp ? `${sp.titel}: ${st.titel}` : st.titel, b, sp ? sp.id : '')).join('');
+      if (!je) {
+        inhalt = `<div class="mt-kat-zeile mt-ez-zeile">${titel('Spiele', b)}<span class="mt-kat-chips">${alle.map(spielChip).join('')}</span></div>` +
+          gruppen(this.stufenListe(alle)).map(([g, liste]) => `<div class="mt-kat-zeile mt-ez-zeile">${titel(g === 'Stufe' ? 'Stufen' : g, b)}
+            <span class="mt-kat-chips">${stufenChips(liste)}</span></div>`).join('');
+      } else {
+        inhalt = alle.map(sp => `<div class="mt-ez-zeile mt-ez-spiel"><span class="mt-ez-spielname">${spielChip(sp)}</span><span class="mt-ez-stufen">${
+          gruppen(this.reihe(sp).map(i => ({ i, name: sp.stufen[i], titel: '' }))).map(([g, liste]) =>
+            `<span class="mt-kat-zeile mt-ez-gruppe">${g === 'Stufe' ? '' : titel(g, b, sp.id)}<span class="mt-kat-chips">${stufenChips(liste, sp)}</span></span>`).join('')
+        }</span></div>`).join('');
+      }
+    }
+    const zustand = !gewaehlt ? 'false' : gewaehlt === gesamt ? 'true' : 'mixed';
+    return `<section class="mt-ez-bereich${offen ? ' offen' : ''}${gewaehlt ? ' an' : ''}">
+      <div class="mt-ez-kopf">
+        <button type="button" class="mt-ez-pfeil" data-mt="kat-auf" data-b="${this.esc(b)}" aria-expanded="${offen}"
+          title="${offen ? 'Zuklappen' : 'Spiele und Stufen zeigen'}" aria-label="${this.esc(b)} ${offen ? 'zuklappen' : 'aufklappen'}">${offen ? '▾' : '▸'}</button>
+        <button type="button" class="mt-kat-titel mt-lp-bereich mt-ez-name" data-mt="kat-bereich-alle" data-b="${this.esc(b)}" aria-pressed="${zustand}"
+          title="Alle Spiele und Stufen von ${this.esc(b)} an- oder abwählen">${this.esc(b)}</button>
+        <button type="button" class="mt-ez-stand" data-mt="kat-auf" data-b="${this.esc(b)}" data-ort="stand" tabindex="-1" title="${offen ? 'Zuklappen' : 'Spiele und Stufen zeigen'}">
+          <span class="mt-ez-zahl">${gewaehlt ? `${gewaehlt}/${gesamt}` : `–/${gesamt}`}</span>
+          <span class="mt-ez-kurz">${this.esc(kurzText || 'nicht gewählt')}</span></button>
+      </div>
+      ${offen ? `<div class="mt-ez-inhalt">${inhalt}</div>` : ''}
+    </section>`;
   },
 
   /* ---------- Auswahl nach Lernpfad ----------
@@ -694,7 +716,7 @@ const Musiktrainer = {
      Knopfs; die zurückgegebene Funktion scrollt nach dem Neuzeichnen so, dass er wieder dort steht.
      Nur ein eindeutiger Treffer taugt als Anker; kein focus() – der Fokusrahmen sah aus wie „gewählt“. */
   ankerMerken(anker) {
-    const attr = ['data-mt', 'data-wert', 'data-sort', 'data-b', 'data-e', 'data-zeile', 'data-kat', 'value', 'data-bereich', 'data-spiel', 'data-g',
+    const attr = ['data-mt', 'data-wert', 'data-ort', 'data-sort', 'data-b', 'data-e', 'data-zeile', 'data-kat', 'value', 'data-bereich', 'data-spiel', 'data-g',
       'data-mt-score', 'data-score-art', 'data-mt-option', 'data-filter'];
     const sel = anker?.closest ? attr.filter(a => anker.hasAttribute(a))
       .map(a => `[${a}="${CSS.escape(anker.getAttribute(a))}"]`).join('') : '';
@@ -755,7 +777,7 @@ const Musiktrainer = {
   },
 
   // Umschalter, nach denen neu gezeichnet wird: Der Knopf bleibt, wo er war
-  HALTEN: ['spalte-auf', 'alle-spalten', 'leere-spalten', 'lp-ansicht', 'kat-klappe', 'kat-zurueck', 'lp-etappe', 'lp-bereich', 'lp-lv'],
+  HALTEN: ['kat-auf', 'kat-bereich-alle', 'kat-alle', 'kat-alles', 'spalte-auf', 'alle-spalten', 'leere-spalten', 'lp-ansicht', 'kat-klappe', 'kat-zurueck', 'lp-etappe', 'lp-bereich', 'lp-lv'],
 
   async klick(e) {
     const k = e.target.closest?.('[data-sort], [data-mt]');

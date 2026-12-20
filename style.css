@@ -3621,3 +3621,38 @@ dialog.ex-assistent::backdrop { background: rgba(0, 0, 0, .55); }
 .ex-qr-code strong { letter-spacing: .08em; color: var(--accent); }
 /* „Klasse löschen“ ganz unten in der Schülerliste, nicht im Kopf (Tom, 19.12.2026) */
 .klasse-loeschen-zeile { display: flex; justify-content: flex-end; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+
+/* ---------- Einzelwahl, neu (Tom, 20.12.2026): eine Zeile je Kategorie, aufgeklappt Spiele/Stufen ----------
+   Feste Spalten: Pfeil | Name | Anzahl + Kurzfassung. Chips ohne Kästchen, an = farbig hinterlegt. */
+.mt-ez { display: flex; flex-direction: column; }
+.mt-ez-bereich { border-top: 1px solid var(--border); }
+.mt-ez-bereich:last-child { border-bottom: 1px solid var(--border); }
+.mt-ez-kopf { display: grid; grid-template-columns: 1.4rem 10rem 1fr; align-items: center; min-height: 2rem; }
+.mt-ez-pfeil { min-height: 0; padding: 0; width: 1.4rem; height: 1.8rem; border: 0; background: none; box-shadow: none;
+  color: var(--accent); font-size: .8rem; cursor: pointer; }
+.mt-ez-name { min-width: 0 !important; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mt-ez-stand { display: flex; align-items: baseline; gap: .6rem; min-width: 0; min-height: 0; padding: .3rem 0; border: 0; background: none;
+  box-shadow: none; font: inherit; color: var(--muted); text-align: left; cursor: pointer; }
+.mt-ez-zahl { flex: none; width: 3.4rem; font-size: .74rem; font-variant-numeric: tabular-nums; }
+.mt-ez-bereich.an .mt-ez-zahl { color: var(--accent); font-weight: 600; }
+.mt-ez-kurz { flex: 1; min-width: 0; font-size: .74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mt-ez-bereich:not(.an) .mt-ez-kurz { opacity: .6; }
+.mt-ez-inhalt { display: flex; flex-direction: column; gap: .25rem; padding: .1rem 0 .55rem 1.4rem; }
+.mt-ez-zeile { display: grid; grid-template-columns: 10.6rem 1fr; align-items: start; gap: .3rem; }
+.mt-ez-zeile > .mt-kat-titel { min-width: 0; margin: .15rem 0 0; padding: 0; font-size: .72rem; text-align: left; }
+.mt-ez-spiel + .mt-ez-spiel { padding-top: .25rem; border-top: 1px dashed color-mix(in srgb, var(--border) 70%, transparent); }
+.mt-ez-spielname { min-width: 0; }
+.mt-ez-spielname .mt-chip { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: inline-block; }
+.mt-ez-alle .mt-alle-zeile { display: grid; grid-template-columns: 1.4rem 10rem 1fr; align-items: center; margin: 0; padding: .2rem 0; }
+.mt-ez-alle .mt-alle-zeile::before { content: ''; }
+.mt-ez-alle .mt-alle-zeile > .mt-lp-bereich { min-width: 0; }
+.mt-ez-stufen { display: flex; flex-wrap: wrap; gap: .15rem .7rem; }
+.mt-ez-gruppe { display: inline-flex; align-items: center; gap: .3rem; }
+.mt-ez-gruppe > .mt-kat-titel { min-width: 0; margin: 0; padding: 0; font-size: .7rem; }
+/* Chips: Kästchen unsichtbar (bleibt bedienbar), gewählt farbig */
+.mt-ez .mt-chip { position: relative; gap: 0; font-size: .76rem; padding: .12rem .5rem; line-height: 1.3; color: var(--muted); background: none; }
+.mt-ez .mt-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.mt-ez .mt-chip:has(input:checked) { color: var(--text); background: var(--active-soft); border-color: var(--accent); }
+.mt-ez .mt-chip:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+.mt-ez .mt-chip:hover { border-color: var(--accent); }
+.mt-ez .mt-kat-chips { gap: .25rem; }
