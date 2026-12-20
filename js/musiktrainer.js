@@ -1333,6 +1333,20 @@ const Musiktrainer = {
      seine Spiele auf, ein Spiel mit mehreren Stufen zeigt wieder erst den Durchschnitt; Klick darauf
      zeigt die Stufen. Die Note rechts zählt weiter jede Aufgabe einzeln – das Zusammenfassen ändert
      nur die Ansicht. Kopfzeilen: Bereich, Spiel, Stufe – so viele, wie gerade gebraucht werden. */
+  /* Kopf-Beschriftung auf höchstens zwei Zeilen, umbrochen an dem Leerzeichen, das die Zeilen am gleichsten
+     lang macht – zugeklappt und aufgeklappt gleich, damit der Name beim Umschalten nicht unter der Maus
+     wegrutscht, und die Spalten schmaler werden (Tom, 20.12.2026) */
+  zweiZeilen(text) {
+    const w = String(text).split(' ');
+    if (w.length < 2) return this.esc(text);
+    let best = 1, bestLen = Infinity;
+    for (let i = 1; i < w.length; i++) {
+      const l = Math.max(w.slice(0, i).join(' ').length, w.slice(i).join(' ').length);
+      if (l < bestLen) { bestLen = l; best = i; }
+    }
+    return `${this.esc(w.slice(0, best).join(' '))}<br>${this.esc(w.slice(best).join(' '))}`;
+  },
+
   spaltenSicht(auswahl, zeigen) {
     const bereiche = [];
     auswahl.forEach((a, i) => {
@@ -1369,19 +1383,19 @@ const Musiktrainer = {
     const gruppen = [];
     sicht.forEach(c => { const g = gruppen[gruppen.length - 1]; if (g?.b === c.b) g.spalten.push(c); else gruppen.push({ b: c.b, spalten: [c] }); });
     gruppen.forEach(({ b, spalten }) => {
-      if (b.zu) return zeilen[0].push(klappKopf(b.key, true, b.idx.length, tiefe, 1, this.esc(b.name), b.name, 'bereich'));
+      if (b.zu) return zeilen[0].push(klappKopf(b.key, true, b.idx.length, tiefe, 1, this.zweiZeilen(b.name), b.name, 'bereich'));
       // Bereich offen: oben der Bereich über seinen Spalten …
       zeilen[0].push(b.idx.length > 1
-        ? klappKopf(b.key, false, b.idx.length, 1, spalten.length, this.esc(b.name), b.name, 'bereich')
-        : `<th${spalten.length > 1 ? ` colspan="${spalten.length}"` : ''} class="mt-gruppenkopf bereich">${this.esc(b.name)}</th>`);
+        ? klappKopf(b.key, false, b.idx.length, 1, spalten.length, this.zweiZeilen(b.name), b.name, 'bereich')
+        : `<th${spalten.length > 1 ? ` colspan="${spalten.length}"` : ''} class="mt-gruppenkopf bereich ohne-klapp">${this.zweiZeilen(b.name)}</th>`);
       // … darunter die Spiele, darunter die Stufen
       const spiele = [];
       spalten.forEach(c => { const g = spiele[spiele.length - 1]; if (g?.sp === c.sp) g.n++; else spiele.push({ sp: c.sp, n: 1 }); });
       spiele.forEach(({ sp, n }) => {
-        if (sp.zu) return zeilen[1].push(klappKopf(sp.key, true, sp.idx.length, tiefe - 1, 1, this.esc(sp.spiel.titel), `${b.name}: ${sp.spiel.titel}`, 'mt-spielkopf'));
+        if (sp.zu) return zeilen[1].push(klappKopf(sp.key, true, sp.idx.length, tiefe - 1, 1, this.zweiZeilen(sp.spiel.titel), `${b.name}: ${sp.spiel.titel}`, 'mt-spielkopf'));
         zeilen[1].push(sp.idx.length > 1
-          ? klappKopf(sp.key, false, sp.idx.length, 1, n, this.esc(sp.spiel.titel), `${b.name}: ${sp.spiel.titel}`, 'mt-spielkopf')
-          : `<th${n > 1 ? ` colspan="${n}"` : ''} class="mt-spielkopf" title="${this.esc(`${b.name}: ${sp.spiel.titel}`)}">${this.esc(sp.spiel.titel)}</th>`);
+          ? klappKopf(sp.key, false, sp.idx.length, 1, n, this.zweiZeilen(sp.spiel.titel), `${b.name}: ${sp.spiel.titel}`, 'mt-spielkopf')
+          : `<th${n > 1 ? ` colspan="${n}"` : ''} class="mt-spielkopf" title="${this.esc(`${b.name}: ${sp.spiel.titel}`)}">${this.zweiZeilen(sp.spiel.titel)}</th>`);
       });
       spalten.filter(c => c.art === 'stufe').forEach(c => zeilen[2].push(
         `<th class="mt-stufenkopf" title="${this.esc(c.a.spiel.stufen[c.a.stufe])}">${this.STUFE_KURZ[c.a.spiel.stufen[c.a.stufe]] || this.reihe(c.a.spiel).indexOf(c.a.stufe) + 1}</th>`));

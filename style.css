@@ -2872,7 +2872,10 @@ button.plan-thema-wort.folge { color: var(--muted); font-style: normal; font-wei
 .mt-leise .mt-zwei > span { text-align: left; }
 .mt-gruppenkopf.bereich { font-size: .78rem; border-bottom: 2px solid var(--accent-soft, var(--border)) !important; }
 .mt-gruppenkopf:hover { color: var(--accent); }
-.mt-gruppenkopf.zu { background: color-mix(in srgb, var(--accent) 8%, transparent); border-radius: 8px 8px 0 0; min-width: 3.6rem; }
+/* Bereichsköpfe zu und offen gleich hinterlegt, feine Linie zwischen den Bereichen – nichts bricht abrupt ab */
+.mt-gruppenkopf.bereich { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.mt-gruppenkopf.zu { min-width: 3.2rem; }
+.mt-gruppenkopf.bereich, .mt-gruppenkopf.mt-spielkopf.zu { box-shadow: inset 1px 0 0 var(--border); }
 .mt-klapp { display: inline-block; width: 1em; color: var(--accent); }
 .mt-anzahl { display: block; font-weight: 400; color: var(--muted); font-size: .68rem; white-space: nowrap; }
 .mt-anzahl .mt-klapp { width: .9em; }
