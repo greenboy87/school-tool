@@ -348,8 +348,8 @@ const Musiktrainer = {
           <button data-mt="liste" data-icon="printer" title="Namensliste drucken">Liste</button>
           <button data-mt="drucken" data-icon="printer" title="Kärtchen mit Benutzername und Passwort drucken">Kärtchen</button>
           ${ohne.length ? `<button class="small" data-mt="nachtragen" data-icon="plus">${ohne.length} neue Kinder einrichten</button>` : ''}
+          <span class="mt-zugang">${this.zugangHtml(mt)}</span>
         </div>
-        <p class="mt-zugang">${this.zugangHtml(mt)}</p>
       </div>`}
       <div id="mt-login"></div>
       ${this.kategorienHtml(mt)}
@@ -390,8 +390,8 @@ const Musiktrainer = {
   },
 
   zugangHtml(mt) {
-    return `<button class="small mt-pw-klappe" data-mt="pw-klappe" aria-expanded="${!!this.pwOffen}"
-        title="Klassenpasswort zeigen, ändern oder die Klasse vom Server löschen">${this.pwOffen ? '▾' : '▸'} Passwort</button>
+    return `<button class="mt-pw-klappe" data-mt="pw-klappe" aria-expanded="${!!this.pwOffen}" aria-label="Passwort"
+        title="Klassenpasswort zeigen, ändern oder die Klasse vom Server löschen">${Icons.raw('lock')}</button>
       ${this.pwOffen ? `<code>${this.pw(mt.passwort)}</code>
         <button class="small" data-mt="pw" data-icon="reset">ändern</button>
         <button class="small danger" data-mt="loeschen" data-icon="trash" title="Klasse samt Ergebnissen vom Server löschen – etwa am Schuljahresende">Vom Server löschen</button>` : ''}`;

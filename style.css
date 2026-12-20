@@ -3718,8 +3718,10 @@ dialog.mt-pruef-dlg { width: min(1000px, 94vw); }
 .mt-kopf { display: flex; flex-direction: column; align-items: flex-start; gap: .55rem; margin-bottom: .7rem; }
 .mt-kopf h3 { margin: 0; }
 .mt-kopf-knoepfe { justify-content: flex-start; }
-.mt-kopf .mt-zugang { margin: 0; min-height: 2rem; }
-.mt-pw-klappe { min-width: 6.5rem; text-align: left; }
+.mt-kopf .mt-zugang { display: inline-flex; align-items: center; gap: .5rem; margin: 0; }
+.mt-pw-klappe { padding-left: .7rem; padding-right: .7rem; }
+.mt-pw-klappe svg.icon { margin: 0; }
+.mt-pw-klappe[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
 .mt-kat-zeile, .mt-kategorien .mt-kat-knoepfe { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; margin: 0; }
 .mt-seite-zeile { margin-top: .5rem; }
 .mt-seite { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 1.4rem; align-items: start; margin-top: .2rem; }
