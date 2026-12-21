@@ -3414,7 +3414,7 @@ const Musiktrainer = {
     setTimeout(() => window.print(), 300);
   },
 
-  /* Kärtchen zum Ausschneiden, zwei je Zeile */
+  /* Kärtchen zum Ausschneiden, drei je Zeile */
   drucken(titel, passwort, kinder) {
     let d = document.getElementById('mt-druck');
     if (!d) { d = document.createElement('div'); d.id = 'mt-druck'; document.body.appendChild(d); }
@@ -3422,19 +3422,15 @@ const Musiktrainer = {
     // sicherer als 26 Codes am Beamer, wo die Kamera leicht den Nachbarcode erwischt
     d.innerHTML = `<div class="mt-karten">${kinder.map((k, i) => `
       <div class="mt-karte">
-        <div class="mt-karte-text">
-          <div class="mt-karte-kopf">music-trainer</div>
-          <div class="mt-karte-name">${this.esc(k.name)} · ${this.esc(titel)}</div>
-          <div class="mt-karte-zeile adresse"><span>Adresse</span><b>${this.esc(this.KURZ_URL)}</b></div>
-          <div class="mt-karte-zeile"><span>Benutzername</span><b>${this.esc(k.benutzer)}</b></div>
-          <div class="mt-karte-zeile"><span>Passwort</span><b>${this.pw(passwort)}</b></div>
-        </div>
+        <div class="mt-karte-logo"><b>music-trainer</b><i>by greenboy</i></div>
         <div class="mt-karte-qr" id="mt-karte-qr-${i}"></div>
+        <div class="mt-karte-name">${this.esc(k.name)} · ${this.esc(titel)}</div>
+        <div class="mt-karte-zeile"><span>Adresse</span><b class="adresse">${this.esc(this.KURZ_URL)}</b></div>
+        <div class="mt-karte-zeile"><span>Benutzer</span><b>${this.esc(k.benutzer)}</b></div>
+        <div class="mt-karte-zeile"><span>Passwort</span><b>${this.pw(passwort)}</b></div>
       </div>`).join('')}</div>`;
     kinder.forEach((k, i) => {
-      const feld = document.getElementById(`mt-karte-qr-${i}`);
-      new QRCode(feld, { text: this.anmeldeLink(k.benutzer, passwort), width: 300, height: 300, correctLevel: QRCode.CorrectLevel.M });
-      feld.insertAdjacentHTML('beforeend', '<span>Scannen zum Anmelden</span>');
+      new QRCode(document.getElementById(`mt-karte-qr-${i}`), { text: this.anmeldeLink(k.benutzer, passwort), width: 300, height: 300, correctLevel: QRCode.CorrectLevel.M });
     });
     document.body.classList.add('mt-drucken');
     window.addEventListener('afterprint', () => document.body.classList.remove('mt-drucken'), { once: true });
