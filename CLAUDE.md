@@ -67,6 +67,8 @@ Aufgaben mit Frist (Tom, 21.12.2026): Unter „Fristen“ steht je Aufgabe nur, 
 Antippen einer Etappe dort startet das Bearbeiten (`afEdit`) und streicht sie durch (wird entfernt). Solange eine Aufgabe bearbeitet wird,
 kommt oben neu Angewähltes umrandet dazu (`afAbgleich`, Vergleich vorher/nachher in `klick`/`aenderung`). „Speichern“ schickt es los,
 `seit` bleibt. „Neue Aufgabe“ startet mit der Auswahl oben.
+„Zählt ab“ im Editor (`afSeit`): jetzt (Zeitpunkt des Stellens) / ab Datum (Tagesbeginn) / alles bisher Gespielte (`seit: 1`,
+der Worker verlangt > 0). Beim Bearbeiten bleibt das genaue alte `seit`, solange das Datum nicht geändert wird.
 
 ## Trainer-Knopf im Stundenplan (Tom, 21.12.2026)
 Stunden von Klassen mit `cls.musiktrainer` haben im Stundenplan (Woche: Symbol, Tag: „Trainer“) und in der Live-Karte

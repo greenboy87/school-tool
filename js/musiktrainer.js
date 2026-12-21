@@ -749,7 +749,8 @@ const Musiktrainer = {
     const f = this.afEdit, menge = new Set(f.liste);
     const a = f.id && (cls.musiktrainer.aufgaben || []).find(x => x.id === f.id);
     const orig = a ? new Set(this.aufgabeTeileVon(a)) : null;
-    const geaendert = !a || f.liste.length !== orig.size || f.liste.some(t => !orig.has(t)) || f.titel !== (a.titel || '') || f.ziel !== a.ziel || f.bis !== a.bis;
+    const geaendert = !a || f.liste.length !== orig.size || f.liste.some(t => !orig.has(t)) || f.titel !== (a.titel || '') || f.ziel !== a.ziel || f.bis !== a.bis
+      || this.afSeit(f) !== a.seit;
     return `<div class="mt-af-editor">
       <h4>${a ? 'Aufgabe bearbeiten' : 'Neue Aufgabe mit Frist'}</h4>
       <p class="hint">Oben antippen, was dazukommen soll – es erscheint hier umrandet. Hier antippen streicht durch (wird entfernt).
@@ -760,6 +761,10 @@ const Musiktrainer = {
         <label>Ziel <select data-afe="ziel">${[[0, 'einmal spielen'], [3, 'mind. 3 Sterne (Note 4)'], [4, 'mind. 4 Sterne (Note 3)'], [5, 'mind. 5 Sterne (Note 2)'], [6, '6 Sterne (Note 1)']]
           .map(([v, t]) => `<option value="${v}" ${v === f.ziel ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
         <label>bis <input type="date" data-afe="bis" value="${this.esc(f.bis)}"></label>
+        <label title="Welche Runden für die Aufgabe zählen. Bei „alles bisher Gespielte“ sind Kinder, die es schon geschafft haben, gleich fertig.">Zählt ab
+          <select data-afe="ab">${[...(a ? [] : [['jetzt', 'jetzt (nur neu Gespieltes)']]), ['datum', 'ab Datum …'], ['alles', 'alles bisher Gespielte']]
+            .map(([v, t]) => `<option value="${v}" ${v === f.ab ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+        ${f.ab === 'datum' ? `<label>ab <input type="date" data-afe="abDatum" value="${this.esc(f.abDatum || '')}" max="${this.esc(this.tagText(Date.now() / 1000))}"></label>` : ''}
       </div>
       <div class="mt-aufgabe-entwurf">
         <button type="button" class="primary small" data-mt="afe-speichern" data-icon="check" ${f.liste.length && geaendert ? '' : 'disabled'}>${a ? 'Speichern' : 'Aufgabe stellen'}</button>
@@ -767,11 +772,26 @@ const Musiktrainer = {
         <span class="hint">${f.liste.length} ${f.liste.length === 1 ? 'Stufe' : 'Stufen'} gewählt</span>
       </div></div>`;
   },
+  /* „Zählt ab“ (Tom, 21.12.2026): seit in Sekunden. jetzt = Zeitpunkt des Stellens, alles = 1 (der Worker braucht > 0),
+     Datum = Tagesbeginn; ist es der Tag des bisherigen seit, bleibt dieses genau erhalten */
+  tagText(sek) {
+    const d = new Date(sek * 1000);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  },
+  afSeit(f) {
+    if (f.ab === 'alles') return 1;
+    if (f.ab === 'datum' && /^\d{4}-\d{2}-\d{2}$/.test(f.abDatum || '')) {
+      if (f.seitAlt > 1 && this.tagText(f.seitAlt) === f.abDatum) return f.seitAlt;
+      return Math.floor(new Date(f.abDatum + 'T00:00').getTime() / 1000);
+    }
+    return f.seitAlt || Math.floor(Date.now() / 1000);
+  },
   afOeffnen(cls, id) {
     const a = id && (cls.musiktrainer.aufgaben || []).find(x => x.id === id);
     this.afEdit = a
-      ? { id: a.id, liste: [...this.aufgabeTeileVon(a)], titel: a.titel || this.aufgabeText(a), ziel: a.ziel, bis: a.bis }
-      : { id: null, liste: [], titel: '', ziel: 4, bis: this.naechsterFreitag() };
+      ? { id: a.id, liste: [...this.aufgabeTeileVon(a)], titel: a.titel || this.aufgabeText(a), ziel: a.ziel, bis: a.bis,
+          seitAlt: a.seit, ab: a.seit > 1 ? 'datum' : 'alles', abDatum: a.seit > 1 ? this.tagText(a.seit) : '' }
+      : { id: null, liste: [], titel: '', ziel: 4, bis: this.naechsterFreitag(), ab: 'jetzt', abDatum: '' };
     // Neue Aufgabe startet mit dem, was oben gerade gewählt ist
     if (!a) this.afUmschalten(this.auswahlTeile(cls, this.aufgabenSpiele()).map(t => t.w));
   },
@@ -809,11 +829,11 @@ const Musiktrainer = {
       if ((weg.length || dazu.length) && !confirm(`„${this.aufgabeText(a)}“ ändern?\n` + (weg.length ? `\nEntfernt: ${this.teileText(weg)}` : '') +
         (dazu.length ? `\nDazu: ${this.teileText(dazu)}` : '') + '\n\nWas die Kinder schon gespielt haben, zählt weiter.')) return;
       delete a.spiel; delete a.stufe;
-      Object.assign(a, { titel, liste: f.liste.slice(0, 150), ziel: f.ziel, bis: f.bis });
+      Object.assign(a, { titel, liste: f.liste.slice(0, 150), ziel: f.ziel, bis: f.bis, seit: this.afSeit(f) });
     } else {
       if ((mt.aufgaben || []).length >= this.AUFGABEN_MAX) return alert(`Höchstens ${this.AUFGABEN_MAX} Aufgaben – erst eine löschen.`);
       mt.aufgaben = [...(mt.aufgaben || []), { id: Date.now().toString(36).slice(-8), titel, liste: f.liste.slice(0, 150),
-        ziel: f.ziel, bis: f.bis, seit: Math.floor(Date.now() / 1000) }];
+        ziel: f.ziel, bis: f.bis, seit: this.afSeit(f) }];
     }
     this.afEdit = null;
     Classes.persist();
@@ -1205,6 +1225,8 @@ const Musiktrainer = {
     const afe = e.target.dataset.afe;
     if (afe && this.afEdit) {
       this.afEdit[afe] = afe === 'ziel' ? +e.target.value : e.target.value;
+      if (afe === 'ab' && this.afEdit.ab === 'datum' && !this.afEdit.abDatum) this.afEdit.abDatum = this.tagText(this.afEdit.seitAlt || Date.now() / 1000);
+      if (afe !== 'titel') return this.katNeu(e.target);
       // Speichern-Knopf an/aus, ohne neu zu zeichnen (sonst springt der Cursor aus dem Titel)
       const knopf = e.target.closest('.mt-af-editor')?.querySelector('[data-mt="afe-speichern"]');
       if (knopf) knopf.disabled = !this.afEdit.liste.length;
@@ -1939,7 +1961,7 @@ const Musiktrainer = {
         return `<li>
           <div class="mt-aufgabe-zeile">
             <span class="mt-aufgabe-name"><b>${this.esc(this.aufgabeText(a))}</b>
-              <span class="hint">${zielText(a.ziel)} · bis ${datum(a.bis)}${vorbei ? ' (vorbei)' : ''}</span></span>
+              <span class="hint">${zielText(a.ziel)} · bis ${datum(a.bis)}${vorbei ? ' (vorbei)' : ''} · zählt ${a.seit > 1 ? 'ab ' + datum(this.tagText(a.seit)) : 'alles bisher Gespielte'}</span></span>
             <span class="mt-aufgabe-stand${klasse && !offen.length ? ' fertig' : ''}" title="Erledigt von so vielen Kindern">${klasse ? `${fertig.length}/${kinder.length}` : '…'}</span>
             ${this.afEdit?.id === a.id ? '' : `<button class="small" data-mt="afe-bearbeiten" data-id="${this.esc(a.id)}" data-icon="pen" title="Etappen, Ziel und Frist ändern">Bearbeiten</button>`}
             <button class="small danger" data-mt="aufgabe-weg" data-id="${this.esc(a.id)}" title="Aufgabe löschen – die Kinder sehen sie dann nicht mehr">${Icons.raw('trash')}</button>
