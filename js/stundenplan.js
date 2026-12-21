@@ -2472,12 +2472,12 @@ const Stundenplan = {
     const planung = this.planenSchalter.checked && this.planung(buchCls, t);
     marken.push(this.themenHtml(t, buchCls, mitKnoepfen));
     if (buchCls && !t.entfaellt && this.standSchalter.checked) marken.push(this.notizFeld(t, buchCls));
+    // Trainer: immer sichtbar (nicht wie das Klassenbuch erst beim Drüberfahren), in der Tagesansicht direkt unter der Notiz (Tom, 21.12.2026)
+    const tr = mitKnoepfen && !t.entfaellt ? this.trainerKnopf(t, buchCls, mitKnoepfen === 'start') : '';
+    if (tr) marken.push(`<span class="plan-tr-zeile">${tr}</span>`);
     // Klassenbuch je Stunde nur noch in der Woche (Symbol); im Tag erledigt es „Heute alles eintragen“
     const kb = mitKnoepfen === 'start' ? this.klassenbuchKnopf(t, buchCls, true) : '';
     if (kb) marken.push(`<span class="plan-kb-zeile">${kb}</span>`);
-    const tr = mitKnoepfen && !t.entfaellt ? this.trainerKnopf(t, buchCls, mitKnoepfen === 'start') : '';
-    // Immer sichtbar – nicht wie das Klassenbuch erst beim Drüberfahren (Tom, 21.12.2026)
-    if (tr) marken.push(`<span class="plan-tr-zeile">${tr}</span>`);
     const info = buchCls && !t.entfaellt && ((buchCls.stundenbuch || {})[this.buchSchluessel(t)] || {}).i;
     if (info) marken.push(`<span class="plan-info" title="Info zu dieser Stunde – klicken zum Ändern">${Icons.raw('alert')}${this.esc(info)}</span>`);
     const bilder = buchCls && !t.entfaellt && ((buchCls.stundenbuch || {})[this.buchSchluessel(t)] || {}).bi;
