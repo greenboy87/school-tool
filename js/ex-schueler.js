@@ -339,7 +339,7 @@ const ExSchueler = {
     const box = document.getElementById('ex-rahmen');
     box.innerHTML = '';
     const iframe = document.createElement('iframe');
-    iframe.setAttribute('sandbox', 'allow-scripts');
+    iframe.setAttribute('sandbox', 'allow-scripts allow-modals');
     iframe.setAttribute('title', 'Ex');
     iframe.srcdoc = html;
     box.append(iframe);
