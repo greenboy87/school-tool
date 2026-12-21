@@ -3738,3 +3738,6 @@ dialog.mt-pruef-dlg { width: min(1000px, 94vw); }
 .mt-filter { margin: .9rem 0 .55rem; }
 .mt-kat-klappe { min-width: 2.2rem; font-size: 1rem; line-height: 1; padding-left: .55rem; padding-right: .55rem; }
 .mt-kategorien .mt-kat-knoepfe { min-height: 2.1rem; }
+/* Inhalt einer gestellten Aufgabe mit Frist: Etappen-Raster wie in der Lernpfad-Auswahl, nur zum Ansehen (Tom, 21.12.2026) */
+.mt-aufgabe-raster { margin: .45rem 0 .2rem; }
+.mt-aufgabe-raster .mt-lp-bereich, .mt-aufgabe-raster .mt-lp-etappe { cursor: default; }

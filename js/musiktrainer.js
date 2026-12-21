@@ -710,6 +710,29 @@ const Musiktrainer = {
     </div>`;
   },
 
+  /* Inhalt einer gestellten Aufgabe als Etappen-Raster wie in der Lernpfad-Auswahl, nur zum Ansehen:
+     nur Kategorien mit etwas darin; voll = ganz enthalten, gestrichelt = teilweise (Tom, 21.12.2026) */
+  aufgabeRaster(liste) {
+    const drin = new Set(liste);
+    const zustand = teile => {
+      const n = teile.filter(([id, i]) => drin.has(`${id}|${i}`)).length;
+      return n === teile.length ? 'true' : n ? 'mixed' : 'false';
+    };
+    const zeilen = [...new Set(MT_SPIELE.map(sp => sp.bereich))].map(b => {
+      const etappen = this.lernpfad(b);
+      const alle = etappen.flatMap(e => e.levels.flatMap(l => l.teile));
+      const z = zustand(alle);
+      if (z === 'false') return '';
+      return `<div class="mt-kat-zeile mt-lp-zeile">
+        <span class="mt-kat-titel mt-lp-bereich" aria-pressed="${z}">${this.esc(b)}</span>
+        <span class="mt-kat-chips">${etappen.map(e => `<span class="mt-chip mt-lp-etappe" aria-pressed="${zustand(e.levels.flatMap(l => l.teile))}"
+          title="${this.esc(e.levels.map((l, x) => `${e.von + x}. ${l.titel}${drin.has(l.teile.map(t => t.join('|'))[0]) ? '' : ' (nicht dabei)'}`).join('\n'))}">
+          <span>${this.esc(this.etappeKurz(e.name))}</span><span class="hint">${e.von === e.bis ? `Lv. ${e.von}` : `Lv. ${e.von}–${e.bis}`}</span></span>`).join('')}</span>
+      </div>`;
+    }).join('');
+    return zeilen ? `<div class="mt-lp mt-aufgabe-raster">${zeilen}</div>` : '';
+  },
+
   lernpfadHtml(k, vorher) {
     const bereiche = [...new Set(MT_SPIELE.map(sp => sp.bereich))];
     const zustand = teile => {
@@ -1825,14 +1848,14 @@ const Musiktrainer = {
             <span class="mt-aufgabe-stand${klasse && !offen.length ? ' fertig' : ''}" title="Erledigt von so vielen Kindern">${klasse ? `${fertig.length}/${kinder.length}` : '…'}</span>
             <button class="small danger" data-mt="aufgabe-weg" data-id="${this.esc(a.id)}" title="Aufgabe löschen – die Kinder sehen sie dann nicht mehr">${Icons.raw('trash')}</button>
           </div>
+          ${this.aufgabeRaster(a.liste || [`${a.spiel}|${a.stufe}`])}
           <div class="mt-aufgabe-aendern">
             <button class="small" data-mt="aufgabe-ergaenzen" data-id="${this.esc(a.id)}" data-icon="plus" ${teile.length ? '' : 'disabled'}
               title="${teile.length ? 'Was links gerade ausgewählt ist, zu dieser Aufgabe dazunehmen – Gespieltes zählt weiter' : 'Links erst auswählen, was dazukommen soll'}">Auswahl ergänzen</button>
             <label class="hint">Frist <input type="date" data-af-bis="${this.esc(a.id)}" value="${this.esc(a.bis)}"></label>
           </div>
-          ${klasse && kinder.length ? `<details class="mt-aufgabe-wer" data-auf="${this.esc(a.id)}"><summary class="hint">Wer? · Inhalt</summary>
+          ${klasse && kinder.length ? `<details class="mt-aufgabe-wer" data-auf="${this.esc(a.id)}"><summary class="hint">Wer hat es erledigt?</summary>
             <p>${offen.length ? `<b>Noch offen:</b> ${offen.map(s => this.esc(this.name(s)) + (a.liste ? ` (${(teileAll[a.id]?.[s.mt.id] || []).length}/${a.liste.length})` : '')).join(', ')}` : '<b>Alle haben es erledigt.</b>'}</p>
-            ${a.liste ? `<p class="hint"><b>Enthält:</b> ${this.esc(this.teileText(a.liste))}</p>` : ''}
             ${fertig.length ? `<p class="hint"><b>Erledigt:</b> ${fertig.map(s => this.esc(this.name(s)) + (spaet.includes(s) ? ' (verspätet)' : '')).join(', ')}</p>` : ''}
           </details>` : ''}
         </li>`;
