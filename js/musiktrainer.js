@@ -867,6 +867,7 @@ const Musiktrainer = {
     if (aktion === 'aufgabe-neu') return this.aufgabeNeu(cls);
     if (aktion === 'pruef-auswerten') return this.pruefAuswerten(+b.dataset.id);
     if (aktion?.startsWith('pruef-')) return aktion === 'pruef-laden' ? (this.pruef = null, this.pruefLaden(cls)) : this.pruefAktion(cls, aktion, b);
+    if (aktion === 'aufgabe-ergaenzen') return this.aufgabeErgaenzen(cls, b.dataset.id);
     if (aktion === 'aufgabe-weg') {
       const mt = cls.musiktrainer;
       const a = (mt.aufgaben || []).find(x => x.id === b.dataset.id);
@@ -1073,6 +1074,14 @@ const Musiktrainer = {
         if (u && n) u.textContent = `= ${n * f.je} Aufgaben, etwa ${Math.max(1, Math.round(n * f.je * 20 / 60))} Minuten`;
       }
       return;
+    }
+    if (e.target.dataset.afBis) {
+      // Frist einer gestellten Aufgabe ändern (Tom, 21.12.2026)
+      const a = (cls.musiktrainer.aufgaben || []).find(x => x.id === e.target.dataset.afBis);
+      if (!a || !/^\d{4}-\d{2}-\d{2}$/.test(e.target.value) || a.bis === e.target.value) return;
+      a.bis = e.target.value;
+      Classes.persist();
+      return this.aufgabenSenden(cls, true);
     }
     const af = e.target.dataset.af;
     if (af) {
@@ -1816,6 +1825,11 @@ const Musiktrainer = {
             <span class="mt-aufgabe-stand${klasse && !offen.length ? ' fertig' : ''}" title="Erledigt von so vielen Kindern">${klasse ? `${fertig.length}/${kinder.length}` : '…'}</span>
             <button class="small danger" data-mt="aufgabe-weg" data-id="${this.esc(a.id)}" title="Aufgabe löschen – die Kinder sehen sie dann nicht mehr">${Icons.raw('trash')}</button>
           </div>
+          <div class="mt-aufgabe-aendern">
+            <button class="small" data-mt="aufgabe-ergaenzen" data-id="${this.esc(a.id)}" data-icon="plus" ${teile.length ? '' : 'disabled'}
+              title="${teile.length ? 'Was links gerade ausgewählt ist, zu dieser Aufgabe dazunehmen – Gespieltes zählt weiter' : 'Links erst auswählen, was dazukommen soll'}">Auswahl ergänzen</button>
+            <label class="hint">Frist <input type="date" data-af-bis="${this.esc(a.id)}" value="${this.esc(a.bis)}"></label>
+          </div>
           ${klasse && kinder.length ? `<details class="mt-aufgabe-wer" data-auf="${this.esc(a.id)}"><summary class="hint">Wer? · Inhalt</summary>
             <p>${offen.length ? `<b>Noch offen:</b> ${offen.map(s => this.esc(this.name(s)) + (a.liste ? ` (${(teileAll[a.id]?.[s.mt.id] || []).length}/${a.liste.length})` : '')).join(', ')}` : '<b>Alle haben es erledigt.</b>'}</p>
             ${a.liste ? `<p class="hint"><b>Enthält:</b> ${this.esc(this.teileText(a.liste))}</p>` : ''}
@@ -2213,6 +2227,22 @@ const Musiktrainer = {
     }].slice(0, this.AUFGABEN_MAX);
     f.titel = '';
     this.afOffen = true;
+    Classes.persist();
+    this.aufgabenSenden(cls, true);
+  },
+  /* Was links ausgewählt ist, zu einer gestellten Aufgabe dazunehmen. „seit“ bleibt, damit Gespieltes weiter zählt
+     (Tom, 21.12.2026). Eine alte Einzel-Aufgabe (spiel/stufe) wird dabei zur Liste. */
+  aufgabeErgaenzen(cls, id) {
+    const mt = cls.musiktrainer, a = (mt.aufgaben || []).find(x => x.id === id);
+    if (!a) return;
+    const alt = a.liste || [`${a.spiel}|${a.stufe}`];
+    const neu = this.auswahlTeile(cls, this.aufgabenSpiele()).map(t => t.w).filter(w => !alt.includes(w));
+    if (!neu.length) return alert('Alles, was links ausgewählt ist, gehört schon zu dieser Aufgabe.');
+    if (!confirm(`Zu „${this.aufgabeText(a)}“ kommen ${neu.length} ${neu.length === 1 ? 'Stufe' : 'Stufen'} dazu:\n${this.teileText(neu)}\n\n` +
+      'Was die Kinder schon gespielt haben, zählt weiter. Wer fertig war, hat danach nur die neuen Teile offen.')) return;
+    const liste = [...alt, ...neu].slice(0, 150);
+    if (!a.liste) { a.titel = this.aufgabeText(a); delete a.spiel; delete a.stufe; }
+    a.liste = liste;
     Classes.persist();
     this.aufgabenSenden(cls, true);
   },

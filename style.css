@@ -2858,6 +2858,9 @@ button.plan-thema-wort.folge { color: var(--muted); font-style: normal; font-wei
 .mt-aufgaben-liste { list-style: none; margin: .6rem 0; padding: 0; display: grid; gap: .4rem; }
 .mt-aufgaben-liste > li { border-bottom: 1px solid var(--border); padding-bottom: .4rem; }
 .mt-aufgabe-zeile { display: flex; align-items: center; gap: .8rem; }
+.mt-aufgabe-aendern { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; margin: .35rem 0 .1rem; }
+.mt-aufgabe-aendern label { display: inline-flex; align-items: center; gap: .35rem; }
+.mt-aufgabe-aendern input[type="date"] { padding: .15rem .35rem; }
 .mt-aufgabe-name { flex: 1; display: flex; flex-direction: column; }
 .mt-aufgabe-stand { font-weight: 800; font-size: 1.05rem; min-width: 3.2rem; text-align: center; padding: .15rem .5rem; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .mt-aufgabe-stand.fertig { background: #86efac; color: #14532d; }

@@ -63,6 +63,8 @@ weiter `kopf()` mit allen Stufen.
 Aufgaben mit Frist (Tom, 19.12.2026) über der Notentabelle (`aufgabenHtml`, `aufgabeNeu`, `aufgabenSenden`):
 `cls.musiktrainer.aufgaben` ist maßgeblich und geht per PATCH zum Worker; „erledigt“ kommt vom Worker
 (`klasse.aufgabenStand`). Keine Prüfungen, kein Piano, keine Drums (Drums werden grundsätzlich nicht bewertet).
+Gestellte Aufgaben lassen sich ergänzen („Auswahl ergänzen“, `aufgabeErgaenzen`: hängt die Auswahl links an `liste`, `seit` bleibt)
+und die Frist ändern (Datumsfeld `data-af-bis`) – Tom, 21.12.2026.
 
 ## Beamer-Fenster (`js/bildschirm.js`, Tom 11.12.2026)
 Knopf „Auf den Beamer“ nur IM Vollbild oben mittig (`.bs-wechsel`, nur Chrome/Edge – Window Management API): öffnet
