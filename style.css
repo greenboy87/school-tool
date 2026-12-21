@@ -3740,4 +3740,8 @@ dialog.mt-pruef-dlg { width: min(1000px, 94vw); }
 .mt-kategorien .mt-kat-knoepfe { min-height: 2.1rem; }
 /* Inhalt einer gestellten Aufgabe mit Frist: Etappen-Raster wie in der Lernpfad-Auswahl, nur zum Ansehen (Tom, 21.12.2026) */
 .mt-aufgabe-raster { margin: .45rem 0 .2rem; }
-.mt-aufgabe-raster .mt-lp-bereich, .mt-aufgabe-raster .mt-lp-etappe { cursor: default; }
+.mt-aufgabe-raster .mt-lp-bereich { cursor: default; }
+.mt-aufgabe-raster .mt-lp-etappe { cursor: pointer; }
+.mt-aufgabe-raster .mt-lp-etappe.weg { text-decoration: line-through; text-decoration-thickness: 2px; border-color: var(--danger, #e5484d); border-style: dashed; opacity: .75; }
+.mt-aufgabe-raster .mt-lp-etappe.neu { box-shadow: 0 0 0 2px var(--accent); }
+.mt-aufgabe-entwurf { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; margin-top: .45rem; }
