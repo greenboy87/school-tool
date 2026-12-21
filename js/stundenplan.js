@@ -241,6 +241,8 @@ const Stundenplan = {
     document.getElementById('plan-inhalt').addEventListener('click', e => {
       if (e.target.closest('a')) return;     // Links (iPads buchen) öffnen nur sich selbst
       if (e.target.closest('.plan-notiz')) return;      // ins Notizfeld klicken = schreiben
+      const trainer = e.target.closest('[data-trainer]');
+      if (trainer) { this.trainerOeffnen(trainer.dataset.trainer); return; }
       const link = e.target.closest('[data-klasse]');
       if (link) { this.klasseOeffnen(link.dataset.klasse); return; }
       const bild = e.target.closest('[data-bilder]');
@@ -773,6 +775,17 @@ const Stundenplan = {
     const rec = ((buch && buch.stundenbuch) || {})[key] || {};
     const text = themen.length ? themen.map(x => Lessons.ohneReihe(x.wort)).join(' · ') + (rec.z ? ' ' + rec.z : '') : '';
     return { text, themen };
+  },
+
+  /* Direkt zum music-trainer der Klasse (Tom, 21.12.2026): nur bei Klassen, die mit dem Trainer verbunden sind */
+  trainerKnopf(t, cls, kurz) {
+    if (!cls || !cls.musiktrainer || t.aufsicht) return '';
+    return `<button type="button" class="small plan-kb plan-trainer" data-trainer="${this.esc(cls.id)}"
+      title="music-trainer der Klasse ${this.esc(cls.name)} öffnen">${Icons.raw('music')}${kurz ? '' : 'Trainer'}</button>`;
+  },
+  trainerOeffnen(id) {
+    this.klasseOeffnen(id);
+    document.querySelector('.subtab-btn[data-subtab="musiktrainer"]')?.click();
   },
 
   klassenbuchKnopf(t, cls, kurz) {
@@ -2462,6 +2475,8 @@ const Stundenplan = {
     // Klassenbuch je Stunde nur noch in der Woche (Symbol); im Tag erledigt es „Heute alles eintragen“
     const kb = mitKnoepfen === 'start' ? this.klassenbuchKnopf(t, buchCls, true) : '';
     if (kb) marken.push(`<span class="plan-kb-zeile">${kb}</span>`);
+    const tr = mitKnoepfen && !t.entfaellt ? this.trainerKnopf(t, buchCls, mitKnoepfen === 'start') : '';
+    if (tr) marken.push(`<span class="plan-kb-zeile">${tr}</span>`);
     const info = buchCls && !t.entfaellt && ((buchCls.stundenbuch || {})[this.buchSchluessel(t)] || {}).i;
     if (info) marken.push(`<span class="plan-info" title="Info zu dieser Stunde – klicken zum Ändern">${Icons.raw('alert')}${this.esc(info)}</span>`);
     const bilder = buchCls && !t.entfaellt && ((buchCls.stundenbuch || {})[this.buchSchluessel(t)] || {}).bi;
@@ -2610,7 +2625,7 @@ const Stundenplan = {
         .map(x => `<button type="button" class="small" data-oeffnen="${this.esc(x.topic.haupt)}" title="Starten: ${this.esc(x.topic.haupt)}">${Icons.raw('play')}${themen.length > 1 ? this.esc(x.wort) : 'Start'}</button>`).join('');
       const bilder = rec.bi && rec.bi.length
         ? `<button type="button" class="small" data-bilder="${this.esc(rec.bi.join(','))}" title="Bild zur Stunde groß zeigen">${Icons.raw('image')}${rec.bi.length > 1 ? rec.bi.length : ''}</button>` : '';
-      knoepfe = start + bilder;
+      knoepfe = start + bilder + this.trainerKnopf(t, cls);
     }
     return `<div class="live-stunde" data-livetag="${this.esc(this.tagSchluessel(t.beginn))}" title="Im Plan öffnen">
       <div class="live-wer">${kopf}</div>
@@ -2638,6 +2653,8 @@ const Stundenplan = {
         if (bild) { this.bilderZeigen(bild.dataset.bilder.split(',')); return; }
         const datei = e.target.closest('[data-oeffnen]');
         if (datei) { Lessons.oeffnen(datei.dataset.oeffnen); return; }
+        const zumTrainer = e.target.closest('[data-trainer]');
+        if (zumTrainer) { this.trainerOeffnen(zumTrainer.dataset.trainer); return; }
         const zurKlasse = e.target.closest('[data-klasse]');
         if (zurKlasse) { this.klasseOeffnen(zurKlasse.dataset.klasse); return; }
         const stunde = e.target.closest('[data-livetag]');

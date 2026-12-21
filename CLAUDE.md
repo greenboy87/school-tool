@@ -68,6 +68,10 @@ Antippen einer Etappe dort startet das Bearbeiten (`afEdit`) und streicht sie du
 kommt oben neu Angewähltes umrandet dazu (`afAbgleich`, Vergleich vorher/nachher in `klick`/`aenderung`). „Speichern“ schickt es los,
 `seit` bleibt. „Neue Aufgabe“ startet mit der Auswahl oben.
 
+## Trainer-Knopf im Stundenplan (Tom, 21.12.2026)
+Stunden von Klassen mit `cls.musiktrainer` haben im Stundenplan (Woche: Symbol, Tag: „Trainer“) und in der Live-Karte
+einen Knopf `data-trainer`: `Stundenplan.trainerOeffnen` öffnet die Klasse und den Unterreiter music-trainer.
+
 ## Beamer-Fenster (`js/bildschirm.js`, Tom 11.12.2026)
 Knopf „Auf den Beamer“ nur IM Vollbild oben mittig (`.bs-wechsel`, nur Chrome/Edge – Window Management API): öffnet
 ein eigenes Fenster auf dem anderen Bildschirm mit einer Live-Kopie der Vollbild-Ansicht (cloneNode, skaliert).
