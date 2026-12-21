@@ -2476,7 +2476,8 @@ const Stundenplan = {
     const kb = mitKnoepfen === 'start' ? this.klassenbuchKnopf(t, buchCls, true) : '';
     if (kb) marken.push(`<span class="plan-kb-zeile">${kb}</span>`);
     const tr = mitKnoepfen && !t.entfaellt ? this.trainerKnopf(t, buchCls, mitKnoepfen === 'start') : '';
-    if (tr) marken.push(`<span class="plan-kb-zeile">${tr}</span>`);
+    // Immer sichtbar – nicht wie das Klassenbuch erst beim Drüberfahren (Tom, 21.12.2026)
+    if (tr) marken.push(`<span class="plan-tr-zeile">${tr}</span>`);
     const info = buchCls && !t.entfaellt && ((buchCls.stundenbuch || {})[this.buchSchluessel(t)] || {}).i;
     if (info) marken.push(`<span class="plan-info" title="Info zu dieser Stunde – klicken zum Ändern">${Icons.raw('alert')}${this.esc(info)}</span>`);
     const bilder = buchCls && !t.entfaellt && ((buchCls.stundenbuch || {})[this.buchSchluessel(t)] || {}).bi;
