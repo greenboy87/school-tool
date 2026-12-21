@@ -724,26 +724,26 @@ const Musiktrainer = {
     })).filter(x => x.etappen.length);
   },
   /* Raster: bearbeitbar (im Editor) oder nur zum Ansehen (gestellte Aufgabe) */
-  afRaster(menge, orig, bearbeitbar) {
+  afRaster(menge, orig, bearbeitbar, id) {
     const zustand = teile => {
       const n = teile.filter(t => menge.has(t)).length;
       return n === teile.length ? 'true' : n ? 'mixed' : 'false';
     };
-    const tag = bearbeitbar ? 'button' : 'span';
+    const tag = 'button', idAttr = id ? ` data-id="${this.esc(id)}"` : '';
     return `<div class="mt-lp mt-aufgabe-raster${bearbeitbar ? ' bearbeitbar' : ''}">${this.afBereiche().map(({ b, etappen }, nr) => {
       const alle = etappen.flatMap(e => e.teile);
-      if (!bearbeitbar && !alle.some(t => menge.has(t))) return '';
+      if (!alle.some(t => menge.has(t) || orig?.has(t))) return '';
       return `<div class="mt-kat-zeile mt-lp-zeile">
-        <${tag} ${bearbeitbar ? `type="button" data-mt="afe-bereich" data-b="${nr}" title="Alle Etappen von ${this.esc(b)} an- oder abwählen"` : ''} class="mt-kat-titel mt-lp-bereich" aria-pressed="${zustand(alle)}">${this.esc(b)}</${tag}>
+        <${tag} type="button" data-mt="afe-bereich" data-b="${nr}"${idAttr} title="Alle Etappen von ${this.esc(b)} entfernen oder dazunehmen" class="mt-kat-titel mt-lp-bereich" aria-pressed="${zustand(alle)}">${this.esc(b)}</${tag}>
         <span class="mt-kat-chips">${etappen.map((e, j) => {
           const weg = orig && e.teile.some(t => orig.has(t) && !menge.has(t));
           const neu = orig && e.teile.some(t => !orig.has(t) && menge.has(t));
-          return `<${tag} ${bearbeitbar ? `type="button" data-mt="afe-etappe" data-b="${nr}" data-e="${j}"` : ''} class="mt-chip mt-lp-etappe${weg ? ' weg' : ''}${neu ? ' neu' : ''}"
+          return `<${tag} type="button" data-mt="afe-etappe" data-b="${nr}" data-e="${j}"${idAttr} class="mt-chip mt-lp-etappe${weg ? ' weg' : ''}${neu ? ' neu' : ''}"
             aria-pressed="${zustand(e.teile)}" title="${this.esc((weg ? 'Wird entfernt\n' : neu ? 'Kommt dazu\n' : '') + e.levels.map((l, x) => `${e.von + x}. ${l.titel}`).join('\n'))}">
             <span>${this.esc(this.etappeKurz(e.name))}</span><span class="hint">${e.von === e.bis ? `Lv. ${e.von}` : `Lv. ${e.von}–${e.bis}`}</span></${tag}>`;
         }).join('')}</span>
       </div>`;
-    }).join('')}</div>`;
+    }).join('') || '<p class="hint">Noch nichts gewählt – oben im Lernpfad oder in der Einzelwahl antippen, es erscheint hier.</p>'}</div>`;
   },
   afEditorHtml(cls) {
     const f = this.afEdit, menge = new Set(f.liste);
@@ -752,9 +752,9 @@ const Musiktrainer = {
     const geaendert = !a || f.liste.length !== orig.size || f.liste.some(t => !orig.has(t)) || f.titel !== (a.titel || '') || f.ziel !== a.ziel || f.bis !== a.bis;
     return `<div class="mt-af-editor">
       <h4>${a ? 'Aufgabe bearbeiten' : 'Neue Aufgabe mit Frist'}</h4>
-      <p class="hint">Etappen antippen, die dazugehören${a ? ' – durchgestrichen wird entfernt, umrandet kommt dazu' : ''}. Kategorie antippen wählt alle ihre Etappen.
-        <button type="button" class="small" data-mt="afe-auswahl" title="Was oben für die Note gewählt ist, hier übernehmen">Auswahl oben übernehmen</button></p>
-      ${this.afRaster(menge, orig, true)}
+      <p class="hint">Oben antippen, was dazukommen soll – es erscheint hier umrandet. Hier antippen streicht durch (wird entfernt).
+        <button type="button" class="small" data-mt="afe-auswahl" title="Alles, was oben für die Note gewählt ist, hier dazunehmen">Ganze Auswahl oben dazunehmen</button></p>
+      ${this.afRaster(menge, orig, true, f.id)}
       <div class="mt-seite-form">
         <label>Titel <input type="text" data-afe="titel" maxlength="60" placeholder="${this.esc(this.teileTitel(f.liste) || 'z. B. Stammtöne bis Anfänger')}" value="${this.esc(f.titel || '')}"></label>
         <label>Ziel <select data-afe="ziel">${[[0, 'einmal spielen'], [3, 'mind. 3 Sterne (Note 4)'], [4, 'mind. 4 Sterne (Note 3)'], [5, 'mind. 5 Sterne (Note 2)'], [6, '6 Sterne (Note 1)']]
@@ -772,6 +772,8 @@ const Musiktrainer = {
     this.afEdit = a
       ? { id: a.id, liste: [...this.aufgabeTeileVon(a)], titel: a.titel || this.aufgabeText(a), ziel: a.ziel, bis: a.bis }
       : { id: null, liste: [], titel: '', ziel: 4, bis: this.naechsterFreitag() };
+    // Neue Aufgabe startet mit dem, was oben gerade gewählt ist
+    if (!a) this.afUmschalten(this.auswahlTeile(cls, this.aufgabenSpiele()).map(t => t.w));
   },
   afUmschalten(teile) {
     // Teilweise Gewähltes (gestrichelt) wird beim Antippen entfernt, erst nochmal tippen nimmt alles dazu (Tom, 21.12.2026)
@@ -780,6 +782,20 @@ const Musiktrainer = {
     // Reihenfolge des Lernpfads
     const reihe = this.afBereiche().flatMap(x => x.etappen.flatMap(e => e.teile));
     f.liste = [...reihe.filter(t => menge.has(t)), ...[...menge].filter(t => !reihe.includes(t))];
+  },
+  /* Auswahl oben geändert, während eine Aufgabe bearbeitet wird: Neu Angewähltes kommt in die Aufgabe (umrandet),
+     oben wieder Abgewähltes geht raus, sofern es nur neu dazugekommen war */
+  afAbgleich(cls) {
+    const vorher = this.afVorher;
+    this.afVorher = null;
+    if (!vorher || !this.afEdit || !cls?.musiktrainer) return;
+    const nachher = new Set(this.auswahlTeile(cls, this.aufgabenSpiele()).map(t => t.w));
+    const a = this.afEdit.id && (cls.musiktrainer.aufgaben || []).find(x => x.id === this.afEdit.id);
+    const orig = new Set(a ? this.aufgabeTeileVon(a) : []);
+    const dazu = [...nachher].filter(t => !vorher.has(t) && !this.afEdit.liste.includes(t));
+    const weg = [...vorher].filter(t => !nachher.has(t) && !orig.has(t) && this.afEdit.liste.includes(t));
+    if (dazu.length) this.afUmschalten(dazu);
+    if (weg.length) this.afUmschalten(weg);
   },
   afSpeichern(cls) {
     const mt = cls.musiktrainer, f = this.afEdit;
@@ -856,6 +872,7 @@ const Musiktrainer = {
 
   katNeu(anker) {
     const cls = this.klasse(), el = this.ansicht();
+    this.afAbgleich(cls);
     const alt = el?.querySelector('.mt-kategorien');
     if (!cls?.musiktrainer || !alt) return this.render();
     const zurueck = this.ankerMerken(anker);
@@ -900,8 +917,10 @@ const Musiktrainer = {
 
   async klick(e) {
     const k = e.target.closest?.('[data-sort], [data-mt]');
+    if (this.afEdit) this.afVorher = new Set(this.auswahlTeile(this.klasse(), this.aufgabenSpiele()).map(t => t.w));
     const zurueck = k && (k.dataset.sort || this.HALTEN.includes(k.dataset.mt)) ? this.ankerMerken(k) : null;
     await this.klickInnen(e);
+    this.afVorher = null;
     zurueck?.();
   },
 
@@ -964,6 +983,7 @@ const Musiktrainer = {
     if (aktion === 'afe-abbrechen') { this.afEdit = null; return this.katNeu(b); }
     if (aktion === 'afe-speichern') return this.afSpeichern(cls);
     if (aktion === 'afe-etappe' || aktion === 'afe-bereich') {
+      if (b.dataset.id && this.afEdit?.id !== b.dataset.id) this.afOeffnen(cls, b.dataset.id);
       const x = this.afBereiche()[+b.dataset.b];
       this.afUmschalten(aktion === 'afe-bereich' ? x.etappen.flatMap(e => e.teile) : x.etappen[+b.dataset.e].teile);
       return this.katNeu(b);
@@ -1162,6 +1182,7 @@ const Musiktrainer = {
   },
 
   async aenderung(e) {
+    if (this.afEdit) this.afVorher = new Set(this.auswahlTeile(this.klasse(), this.aufgabenSpiele()).map(t => t.w));
     if (e.target.dataset.kat) return this.aenderungInnen(e);
     const zurueck = this.ankerMerken(e.target);
     await this.aenderungInnen(e);
@@ -1923,7 +1944,7 @@ const Musiktrainer = {
             ${this.afEdit?.id === a.id ? '' : `<button class="small" data-mt="afe-bearbeiten" data-id="${this.esc(a.id)}" data-icon="pen" title="Etappen, Ziel und Frist ändern">Bearbeiten</button>`}
             <button class="small danger" data-mt="aufgabe-weg" data-id="${this.esc(a.id)}" title="Aufgabe löschen – die Kinder sehen sie dann nicht mehr">${Icons.raw('trash')}</button>
           </div>
-          ${this.afEdit?.id === a.id ? this.afEditorHtml(cls) : this.afRaster(new Set(this.aufgabeTeileVon(a)), null, false)}
+          ${this.afEdit?.id === a.id ? this.afEditorHtml(cls) : this.afRaster(new Set(this.aufgabeTeileVon(a)), null, false, a.id)}
           ${klasse && kinder.length ? `<details class="mt-aufgabe-wer" data-auf="${this.esc(a.id)}"><summary class="hint">Wer hat es erledigt?</summary>
             <p>${offen.length ? `<b>Noch offen:</b> ${offen.map(s => this.esc(this.name(s)) + (a.liste ? ` (${(teileAll[a.id]?.[s.mt.id] || []).length}/${a.liste.length})` : '')).join(', ')}` : '<b>Alle haben es erledigt.</b>'}</p>
             ${fertig.length ? `<p class="hint"><b>Erledigt:</b> ${fertig.map(s => this.esc(this.name(s)) + (spaet.includes(s) ? ' (verspätet)' : '')).join(', ')}</p>` : ''}
