@@ -63,8 +63,10 @@ weiter `kopf()` mit allen Stufen.
 Aufgaben mit Frist (Tom, 19.12.2026) über der Notentabelle (`aufgabenHtml`, `aufgabeNeu`, `aufgabenSenden`):
 `cls.musiktrainer.aufgaben` ist maßgeblich und geht per PATCH zum Worker; „erledigt“ kommt vom Worker
 (`klasse.aufgabenStand`). Keine Prüfungen, kein Piano, keine Drums (Drums werden grundsätzlich nicht bewertet).
-Gestellte Aufgaben lassen sich ergänzen („Auswahl ergänzen“, `aufgabeErgaenzen`: hängt die Auswahl links an `liste`, `seit` bleibt)
-und die Frist ändern (Datumsfeld `data-af-bis`) – Tom, 21.12.2026. Inhalt je Aufgabe als Etappen-Raster (`aufgabeRaster`); Antippen ändert einen Entwurf (`afEntwurf`, durchgestrichen = weg, umrandet = neu), „Änderungen übernehmen“ schickt ihn los.
+Aufgaben mit Frist haben einen eigenen Editor, unabhängig von der Auswahl für die Note (Tom, 21.12.2026): „Neue Aufgabe“ bzw.
+„Bearbeiten“ öffnet `afEdit` mit Etappen-Raster wie im Lernpfad (`afRaster`, ohne Piano/Drums/Prüfungen), Titel, Ziel, Frist.
+Gestrichelt (teilweise) antippen entfernt, nochmal tippen nimmt alles. Beim Bearbeiten: durchgestrichen = weg, umrandet = neu; `seit` bleibt.
+„Auswahl oben übernehmen“ holt die Note-Auswahl dazu. Gestellte Aufgaben zeigen ihr Raster nur zum Ansehen.
 
 ## Beamer-Fenster (`js/bildschirm.js`, Tom 11.12.2026)
 Knopf „Auf den Beamer“ nur IM Vollbild oben mittig (`.bs-wechsel`, nur Chrome/Edge – Window Management API): öffnet

@@ -710,68 +710,96 @@ const Musiktrainer = {
     </div>`;
   },
 
-  /* Inhalt einer gestellten Aufgabe als Etappen-Raster wie in der Lernpfad-Auswahl (Tom, 21.12.2026).
-     Antippen einer Etappe ändert einen Entwurf (afEntwurf): Entferntes erscheint durchgestrichen, Neues umrandet;
-     erst „Änderungen übernehmen“ schickt es los. Gezeigt werden Kategorien mit etwas darin (vorher oder im Entwurf). */
-  afEntwurf: {},
+  /* ---------- Aufgaben mit Frist: ein Editor für Neu und Bearbeiten (Tom, 21.12.2026) ----------
+     Unabhängig von der Auswahl für die Note oben: „Neue Aufgabe“ oder „Bearbeiten“ öffnet afEdit
+     { id (null = neu), liste: ['spiel|stufe'], titel, ziel, bis }. Etappen antippen wählt an/ab (Raster wie im
+     Lernpfad, ohne Piano, Drums und Prüfungen); beim Bearbeiten ist Entferntes durchgestrichen, Neues umrandet.
+     „Aufgabe stellen“ bzw. „Speichern“ schickt es los. „seit“ bleibt beim Bearbeiten, Gespieltes zählt weiter. */
   aufgabeTeileVon(a) { return a.liste || [`${a.spiel}|${a.stufe}`]; },
-  aufgabeRaster(a) {
-    const orig = new Set(this.aufgabeTeileVon(a));
-    const entwurf = this.afEntwurf[a.id] ? new Set(this.afEntwurf[a.id]) : orig;
-    const w = t => t.join('|');
-    const zustand = (teile, menge) => {
-      const n = teile.filter(t => menge.has(w(t))).length;
+  afBereiche() {
+    const erlaubt = new Set(this.aufgabenSpiele().map(sp => sp.id));
+    return [...new Set(MT_SPIELE.map(sp => sp.bereich))].map(b => ({
+      b, etappen: this.lernpfad(b).map(e => ({ ...e, teile: e.levels.flatMap(l => l.teile).filter(([id]) => erlaubt.has(id)).map(t => t.join('|')) }))
+        .filter(e => e.teile.length),
+    })).filter(x => x.etappen.length);
+  },
+  /* Raster: bearbeitbar (im Editor) oder nur zum Ansehen (gestellte Aufgabe) */
+  afRaster(menge, orig, bearbeitbar) {
+    const zustand = teile => {
+      const n = teile.filter(t => menge.has(t)).length;
       return n === teile.length ? 'true' : n ? 'mixed' : 'false';
     };
-    const zeilen = [...new Set(MT_SPIELE.map(sp => sp.bereich))].map((b, nr) => {
-      const etappen = this.lernpfad(b);
-      const alle = etappen.flatMap(e => e.levels.flatMap(l => l.teile));
-      if (!alle.some(t => orig.has(w(t)) || entwurf.has(w(t)))) return '';
+    const tag = bearbeitbar ? 'button' : 'span';
+    return `<div class="mt-lp mt-aufgabe-raster${bearbeitbar ? ' bearbeitbar' : ''}">${this.afBereiche().map(({ b, etappen }, nr) => {
+      const alle = etappen.flatMap(e => e.teile);
+      if (!bearbeitbar && !alle.some(t => menge.has(t))) return '';
       return `<div class="mt-kat-zeile mt-lp-zeile">
-        <span class="mt-kat-titel mt-lp-bereich" aria-pressed="${zustand(alle, entwurf)}">${this.esc(b)}</span>
+        <${tag} ${bearbeitbar ? `type="button" data-mt="afe-bereich" data-b="${nr}" title="Alle Etappen von ${this.esc(b)} an- oder abwählen"` : ''} class="mt-kat-titel mt-lp-bereich" aria-pressed="${zustand(alle)}">${this.esc(b)}</${tag}>
         <span class="mt-kat-chips">${etappen.map((e, j) => {
-          const teile = e.levels.flatMap(l => l.teile);
-          const weg = teile.some(t => orig.has(w(t)) && !entwurf.has(w(t)));
-          const neu = teile.some(t => !orig.has(w(t)) && entwurf.has(w(t)));
-          return `<button type="button" class="mt-chip mt-lp-etappe${weg ? ' weg' : ''}${neu ? ' neu' : ''}" data-mt="af-etappe" data-id="${this.esc(a.id)}" data-b="${nr}" data-e="${j}"
-            aria-pressed="${zustand(teile, entwurf)}" title="${this.esc((weg ? 'Wird entfernt – ' : neu ? 'Kommt dazu – ' : '') + 'antippen zum Entfernen oder Dazunehmen\n' +
-              e.levels.map((l, x) => `${e.von + x}. ${l.titel}${l.teile.every(t => entwurf.has(w(t))) ? '' : ' (nicht dabei)'}`).join('\n'))}">
-            <span>${this.esc(this.etappeKurz(e.name))}</span><span class="hint">${e.von === e.bis ? `Lv. ${e.von}` : `Lv. ${e.von}–${e.bis}`}</span></button>`;
+          const weg = orig && e.teile.some(t => orig.has(t) && !menge.has(t));
+          const neu = orig && e.teile.some(t => !orig.has(t) && menge.has(t));
+          return `<${tag} ${bearbeitbar ? `type="button" data-mt="afe-etappe" data-b="${nr}" data-e="${j}"` : ''} class="mt-chip mt-lp-etappe${weg ? ' weg' : ''}${neu ? ' neu' : ''}"
+            aria-pressed="${zustand(e.teile)}" title="${this.esc((weg ? 'Wird entfernt\n' : neu ? 'Kommt dazu\n' : '') + e.levels.map((l, x) => `${e.von + x}. ${l.titel}`).join('\n'))}">
+            <span>${this.esc(this.etappeKurz(e.name))}</span><span class="hint">${e.von === e.bis ? `Lv. ${e.von}` : `Lv. ${e.von}–${e.bis}`}</span></${tag}>`;
         }).join('')}</span>
       </div>`;
-    }).join('');
-    const knoepfe = this.afEntwurf[a.id] ? `<div class="mt-aufgabe-entwurf">
-        <button type="button" class="primary small" data-mt="af-uebernehmen" data-id="${this.esc(a.id)}" data-icon="check">Änderungen übernehmen</button>
-        <button type="button" class="small" data-mt="af-verwerfen" data-id="${this.esc(a.id)}">Verwerfen</button>
-        <span class="hint">Durchgestrichen = wird entfernt, umrandet = kommt dazu</span></div>` : '';
-    return zeilen ? `<div class="mt-lp mt-aufgabe-raster">${zeilen}${knoepfe}</div>` : '';
+    }).join('')}</div>`;
   },
-  /* Etappe im Entwurf an- oder abwählen */
-  afEtappe(cls, b) {
-    const a = (cls.musiktrainer.aufgaben || []).find(x => x.id === b.dataset.id);
-    if (!a) return;
-    const bereich = [...new Set(MT_SPIELE.map(sp => sp.bereich))][+b.dataset.b];
-    const teile = this.lernpfad(bereich)[+b.dataset.e].levels.flatMap(l => l.teile).map(t => t.join('|'));
-    const orig = this.aufgabeTeileVon(a);
-    const entwurf = new Set(this.afEntwurf[a.id] || orig);
-    const alleDrin = teile.every(t => entwurf.has(t));
-    teile.forEach(t => (alleDrin ? entwurf.delete(t) : entwurf.add(t)));
-    const gleich = entwurf.size === orig.length && orig.every(t => entwurf.has(t));
-    if (gleich) delete this.afEntwurf[a.id];
-    // Reihenfolge: wie bisher, Neues hinten an
-    else this.afEntwurf[a.id] = [...orig.filter(t => entwurf.has(t)), ...[...entwurf].filter(t => !orig.includes(t))];
+  afEditorHtml(cls) {
+    const f = this.afEdit, menge = new Set(f.liste);
+    const a = f.id && (cls.musiktrainer.aufgaben || []).find(x => x.id === f.id);
+    const orig = a ? new Set(this.aufgabeTeileVon(a)) : null;
+    const geaendert = !a || f.liste.length !== orig.size || f.liste.some(t => !orig.has(t)) || f.titel !== (a.titel || '') || f.ziel !== a.ziel || f.bis !== a.bis;
+    return `<div class="mt-af-editor">
+      <h4>${a ? 'Aufgabe bearbeiten' : 'Neue Aufgabe mit Frist'}</h4>
+      <p class="hint">Etappen antippen, die dazugehören${a ? ' – durchgestrichen wird entfernt, umrandet kommt dazu' : ''}. Kategorie antippen wählt alle ihre Etappen.
+        <button type="button" class="small" data-mt="afe-auswahl" title="Was oben für die Note gewählt ist, hier übernehmen">Auswahl oben übernehmen</button></p>
+      ${this.afRaster(menge, orig, true)}
+      <div class="mt-seite-form">
+        <label>Titel <input type="text" data-afe="titel" maxlength="60" placeholder="${this.esc(this.teileTitel(f.liste) || 'z. B. Stammtöne bis Anfänger')}" value="${this.esc(f.titel || '')}"></label>
+        <label>Ziel <select data-afe="ziel">${[[0, 'einmal spielen'], [3, 'mind. 3 Sterne (Note 4)'], [4, 'mind. 4 Sterne (Note 3)'], [5, 'mind. 5 Sterne (Note 2)'], [6, '6 Sterne (Note 1)']]
+          .map(([v, t]) => `<option value="${v}" ${v === f.ziel ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+        <label>bis <input type="date" data-afe="bis" value="${this.esc(f.bis)}"></label>
+      </div>
+      <div class="mt-aufgabe-entwurf">
+        <button type="button" class="primary small" data-mt="afe-speichern" data-icon="check" ${f.liste.length && geaendert ? '' : 'disabled'}>${a ? 'Speichern' : 'Aufgabe stellen'}</button>
+        <button type="button" class="small" data-mt="afe-abbrechen">Abbrechen</button>
+        <span class="hint">${f.liste.length} ${f.liste.length === 1 ? 'Stufe' : 'Stufen'} gewählt</span>
+      </div></div>`;
   },
-  afUebernehmen(cls, id) {
-    const a = (cls.musiktrainer.aufgaben || []).find(x => x.id === id), liste = this.afEntwurf[id];
-    if (!a || !liste) return;
-    if (!liste.length) return alert('Dann bliebe nichts übrig. Zum Entfernen der ganzen Aufgabe den Papierkorb nehmen.');
-    const orig = this.aufgabeTeileVon(a);
-    const weg = orig.filter(t => !liste.includes(t)), dazu = liste.filter(t => !orig.includes(t));
-    if (!confirm(`„${this.aufgabeText(a)}“ ändern?\n` + (weg.length ? `\nEntfernt (${weg.length}): ${this.teileText(weg)}` : '') +
-      (dazu.length ? `\nDazu (${dazu.length}): ${this.teileText(dazu)}` : '') + '\n\nWas die Kinder schon gespielt haben, zählt weiter.')) return;
-    if (!a.liste) { a.titel = this.aufgabeText(a); delete a.spiel; delete a.stufe; }
-    a.liste = liste.slice(0, 150);
-    delete this.afEntwurf[id];
+  afOeffnen(cls, id) {
+    const a = id && (cls.musiktrainer.aufgaben || []).find(x => x.id === id);
+    this.afEdit = a
+      ? { id: a.id, liste: [...this.aufgabeTeileVon(a)], titel: a.titel || this.aufgabeText(a), ziel: a.ziel, bis: a.bis }
+      : { id: null, liste: [], titel: '', ziel: 4, bis: this.naechsterFreitag() };
+  },
+  afUmschalten(teile) {
+    // Teilweise Gewähltes (gestrichelt) wird beim Antippen entfernt, erst nochmal tippen nimmt alles dazu (Tom, 21.12.2026)
+    const f = this.afEdit, menge = new Set(f.liste), an = !teile.some(t => menge.has(t));
+    teile.forEach(t => (an ? menge.add(t) : menge.delete(t)));
+    // Reihenfolge des Lernpfads
+    const reihe = this.afBereiche().flatMap(x => x.etappen.flatMap(e => e.teile));
+    f.liste = [...reihe.filter(t => menge.has(t)), ...[...menge].filter(t => !reihe.includes(t))];
+  },
+  afSpeichern(cls) {
+    const mt = cls.musiktrainer, f = this.afEdit;
+    if (!f?.liste.length) return alert('Erst Etappen antippen, die zur Aufgabe gehören.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f.bis || '')) return alert('Bitte ein Datum für die Frist wählen.');
+    const titel = (f.titel || '').trim() || this.teileTitel(f.liste);
+    if (f.id) {
+      const a = (mt.aufgaben || []).find(x => x.id === f.id);
+      if (!a) return;
+      const orig = this.aufgabeTeileVon(a), weg = orig.filter(t => !f.liste.includes(t)), dazu = f.liste.filter(t => !orig.includes(t));
+      if ((weg.length || dazu.length) && !confirm(`„${this.aufgabeText(a)}“ ändern?\n` + (weg.length ? `\nEntfernt: ${this.teileText(weg)}` : '') +
+        (dazu.length ? `\nDazu: ${this.teileText(dazu)}` : '') + '\n\nWas die Kinder schon gespielt haben, zählt weiter.')) return;
+      delete a.spiel; delete a.stufe;
+      Object.assign(a, { titel, liste: f.liste.slice(0, 150), ziel: f.ziel, bis: f.bis });
+    } else {
+      if ((mt.aufgaben || []).length >= this.AUFGABEN_MAX) return alert(`Höchstens ${this.AUFGABEN_MAX} Aufgaben – erst eine löschen.`);
+      mt.aufgaben = [...(mt.aufgaben || []), { id: Date.now().toString(36).slice(-8), titel, liste: f.liste.slice(0, 150),
+        ziel: f.ziel, bis: f.bis, seit: Math.floor(Date.now() / 1000) }];
+    }
+    this.afEdit = null;
     Classes.persist();
     this.aufgabenSenden(cls, true);
   },
@@ -930,13 +958,22 @@ const Musiktrainer = {
       Classes.persist();
       return this.katNeu(b);
     }
-    if (aktion === 'aufgabe-neu') return this.aufgabeNeu(cls);
     if (aktion === 'pruef-auswerten') return this.pruefAuswerten(+b.dataset.id);
     if (aktion?.startsWith('pruef-')) return aktion === 'pruef-laden' ? (this.pruef = null, this.pruefLaden(cls)) : this.pruefAktion(cls, aktion, b);
-    if (aktion === 'aufgabe-ergaenzen') return this.aufgabeErgaenzen(cls, b.dataset.id);
-    if (aktion === 'af-etappe') { this.afEtappe(cls, b); return this.katNeu(b); }
-    if (aktion === 'af-verwerfen') { delete this.afEntwurf[b.dataset.id]; return this.katNeu(b); }
-    if (aktion === 'af-uebernehmen') return this.afUebernehmen(cls, b.dataset.id);
+    if (aktion === 'afe-neu' || aktion === 'afe-bearbeiten') { this.afOeffnen(cls, b.dataset.id); return this.katNeu(b); }
+    if (aktion === 'afe-abbrechen') { this.afEdit = null; return this.katNeu(b); }
+    if (aktion === 'afe-speichern') return this.afSpeichern(cls);
+    if (aktion === 'afe-etappe' || aktion === 'afe-bereich') {
+      const x = this.afBereiche()[+b.dataset.b];
+      this.afUmschalten(aktion === 'afe-bereich' ? x.etappen.flatMap(e => e.teile) : x.etappen[+b.dataset.e].teile);
+      return this.katNeu(b);
+    }
+    if (aktion === 'afe-auswahl') {
+      const oben = this.auswahlTeile(cls, this.aufgabenSpiele()).map(t => t.w);
+      if (!oben.length) return alert('Oben ist für die Note nichts gewählt.');
+      this.afUmschalten(oben.filter(t => !this.afEdit.liste.includes(t)).length ? oben.filter(t => !this.afEdit.liste.includes(t)) : []);
+      return this.katNeu(b);
+    }
     if (aktion === 'aufgabe-weg') {
       const mt = cls.musiktrainer;
       const a = (mt.aufgaben || []).find(x => x.id === b.dataset.id);
@@ -1144,13 +1181,13 @@ const Musiktrainer = {
       }
       return;
     }
-    if (e.target.dataset.afBis) {
-      // Frist einer gestellten Aufgabe ändern (Tom, 21.12.2026)
-      const a = (cls.musiktrainer.aufgaben || []).find(x => x.id === e.target.dataset.afBis);
-      if (!a || !/^\d{4}-\d{2}-\d{2}$/.test(e.target.value) || a.bis === e.target.value) return;
-      a.bis = e.target.value;
-      Classes.persist();
-      return this.aufgabenSenden(cls, true);
+    const afe = e.target.dataset.afe;
+    if (afe && this.afEdit) {
+      this.afEdit[afe] = afe === 'ziel' ? +e.target.value : e.target.value;
+      // Speichern-Knopf an/aus, ohne neu zu zeichnen (sonst springt der Cursor aus dem Titel)
+      const knopf = e.target.closest('.mt-af-editor')?.querySelector('[data-mt="afe-speichern"]');
+      if (knopf) knopf.disabled = !this.afEdit.liste.length;
+      return;
     }
     const af = e.target.dataset.af;
     if (af) {
@@ -1861,25 +1898,16 @@ const Musiktrainer = {
       return '<p class="hint mt-aufgaben-hinweis">Für Aufgaben mit Frist einmal den neuen Worker einfügen (music-trainer/ANLEITUNG.md).</p>';
     const stand = klasse?.aufgabenStand || {};
     const kinder = cls.students.filter(s => s.mt);
-    const form = this.afForm ||= { ziel: 4, bis: this.naechsterFreitag(), titel: '' };
-    const teile = this.auswahlTeile(cls, this.aufgabenSpiele());
     const teileAll = this.aufgabenStandTeile(klasse);
     const datum = bis => new Date(bis + 'T12:00').toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' });
     const ende = bis => new Date(bis + 'T23:59:59').getTime() / 1000;
     const zielText = z => (z ? `mind. ${z} ${z === 1 ? 'Stern' : 'Sterne'}` : 'einmal spielen');
     if (!klasse) return '<h4>Aufgaben mit Frist</h4><p class="hint">Lade …</p>';
-    return `<div class="mt-seite-neu"><h4>Neue Aufgabe mit Frist</h4>
+    const neu = this.afEdit && !this.afEdit.id;
+    return `<div class="mt-seite-neu">${neu ? this.afEditorHtml(cls) : `<h4>Aufgaben mit Frist</h4>
       <p class="hint">Die Kinder sehen sie im music-trainer auf der Startseite.</p>
-      ${liste.length < this.AUFGABEN_MAX ? `<p class="mt-aus-auswahl">${teile.length
-          ? `<b>Neu aus der Auswahl links:</b> <span title="${this.esc(this.teileText(teile.map(t => t.w)))}">${teile.length} ${teile.length === 1 ? 'Stufe' : 'Stufen'} aus ${this.esc(this.teileTitel(teile.map(t => t.w)))}</span>`
-          : '<span class="hint">Links auswählen, was zur Aufgabe gehört (Drums und Piano zählen nicht).</span>'}</p>
-      <div class="mt-seite-form">
-        <label>Titel <input type="text" data-af="titel" maxlength="60" placeholder="${this.esc(this.teileTitel(teile.map(t => t.w)) || 'z. B. Stammtöne bis Anfänger')}" value="${this.esc(form.titel || '')}"></label>
-        <label>Ziel <select data-af="ziel">${[[0, 'einmal spielen'], [3, 'mind. 3 Sterne (Note 4)'], [4, 'mind. 4 Sterne (Note 3)'], [5, 'mind. 5 Sterne (Note 2)'], [6, '6 Sterne (Note 1)']]
-          .map(([v, t]) => `<option value="${v}" ${v === form.ziel ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-        <label>bis <input type="date" data-af="bis" value="${form.bis}"></label>
-        <button class="primary small" data-mt="aufgabe-neu" data-icon="plus" ${teile.length ? '' : 'disabled'}>Aufgabe stellen</button>
-      </div>` : `<p class="hint">Höchstens ${this.AUFGABEN_MAX} Aufgaben – erst eine löschen.</p>`}
+      ${liste.length < this.AUFGABEN_MAX ? `<button type="button" class="primary small" data-mt="afe-neu" data-icon="plus">Neue Aufgabe</button>`
+        : `<p class="hint">Höchstens ${this.AUFGABEN_MAX} Aufgaben – erst eine löschen.</p>`}`}
       </div><div class="mt-seite-liste">
       ${liste.length ? `<h5 class="mt-seite-unter">Gestellt (${liste.length})</h5><ul class="mt-aufgaben-liste">${liste.map(a => {
         const erledigt = stand[a.id] || {};
@@ -1892,14 +1920,10 @@ const Musiktrainer = {
             <span class="mt-aufgabe-name"><b>${this.esc(this.aufgabeText(a))}</b>
               <span class="hint">${zielText(a.ziel)} · bis ${datum(a.bis)}${vorbei ? ' (vorbei)' : ''}</span></span>
             <span class="mt-aufgabe-stand${klasse && !offen.length ? ' fertig' : ''}" title="Erledigt von so vielen Kindern">${klasse ? `${fertig.length}/${kinder.length}` : '…'}</span>
+            ${this.afEdit?.id === a.id ? '' : `<button class="small" data-mt="afe-bearbeiten" data-id="${this.esc(a.id)}" data-icon="pen" title="Etappen, Ziel und Frist ändern">Bearbeiten</button>`}
             <button class="small danger" data-mt="aufgabe-weg" data-id="${this.esc(a.id)}" title="Aufgabe löschen – die Kinder sehen sie dann nicht mehr">${Icons.raw('trash')}</button>
           </div>
-          ${this.aufgabeRaster(a)}
-          <div class="mt-aufgabe-aendern">
-            <button class="small" data-mt="aufgabe-ergaenzen" data-id="${this.esc(a.id)}" data-icon="plus" ${teile.length ? '' : 'disabled'}
-              title="${teile.length ? 'Was links gerade ausgewählt ist, zu dieser Aufgabe dazunehmen – Gespieltes zählt weiter' : 'Links erst auswählen, was dazukommen soll'}">Auswahl ergänzen</button>
-            <label class="hint">Frist <input type="date" data-af-bis="${this.esc(a.id)}" value="${this.esc(a.bis)}"></label>
-          </div>
+          ${this.afEdit?.id === a.id ? this.afEditorHtml(cls) : this.afRaster(new Set(this.aufgabeTeileVon(a)), null, false)}
           ${klasse && kinder.length ? `<details class="mt-aufgabe-wer" data-auf="${this.esc(a.id)}"><summary class="hint">Wer hat es erledigt?</summary>
             <p>${offen.length ? `<b>Noch offen:</b> ${offen.map(s => this.esc(this.name(s)) + (a.liste ? ` (${(teileAll[a.id]?.[s.mt.id] || []).length}/${a.liste.length})` : '')).join(', ')}` : '<b>Alle haben es erledigt.</b>'}</p>
             ${fertig.length ? `<p class="hint"><b>Erledigt:</b> ${fertig.map(s => this.esc(this.name(s)) + (spaet.includes(s) ? ' (verspätet)' : '')).join(', ')}</p>` : ''}
@@ -2285,37 +2309,6 @@ const Musiktrainer = {
     this.pruefLaden(cls);
   },
 
-  aufgabeNeu(cls) {
-    const mt = cls.musiktrainer, f = this.afForm;
-    if (!f?.bis || !/^\d{4}-\d{2}-\d{2}$/.test(f.bis)) return alert('Bitte ein Datum für die Frist wählen.');
-    const teile = this.auswahlTeile(cls, this.aufgabenSpiele()).map(t => t.w);
-    if (!teile.length) return alert('Oben erst auswählen, was zur Aufgabe gehört.');
-    mt.aufgaben = [...(mt.aufgaben || []), {
-      id: Date.now().toString(36).slice(-8), titel: (f.titel || '').trim() || this.teileTitel(teile), liste: teile,
-      ziel: +f.ziel, bis: f.bis, seit: Math.floor(Date.now() / 1000),
-    }].slice(0, this.AUFGABEN_MAX);
-    f.titel = '';
-    this.afOffen = true;
-    Classes.persist();
-    this.aufgabenSenden(cls, true);
-  },
-  /* Was links ausgewählt ist, zu einer gestellten Aufgabe dazunehmen. „seit“ bleibt, damit Gespieltes weiter zählt
-     (Tom, 21.12.2026). Eine alte Einzel-Aufgabe (spiel/stufe) wird dabei zur Liste. */
-  aufgabeErgaenzen(cls, id) {
-    const mt = cls.musiktrainer, a = (mt.aufgaben || []).find(x => x.id === id);
-    if (!a) return;
-    const alt = a.liste || [`${a.spiel}|${a.stufe}`];
-    const neu = this.auswahlTeile(cls, this.aufgabenSpiele()).map(t => t.w).filter(w => !alt.includes(w));
-    if (!neu.length) return alert('Alles, was links ausgewählt ist, gehört schon zu dieser Aufgabe.');
-    if (!confirm(`Zu „${this.aufgabeText(a)}“ kommen ${neu.length} ${neu.length === 1 ? 'Stufe' : 'Stufen'} dazu:\n${this.teileText(neu)}\n\n` +
-      'Was die Kinder schon gespielt haben, zählt weiter. Wer fertig war, hat danach nur die neuen Teile offen.')) return;
-    const liste = [...alt, ...neu].slice(0, 150);
-    if (!a.liste) { a.titel = this.aufgabeText(a); delete a.spiel; delete a.stufe; }
-    a.liste = liste;
-    delete this.afEntwurf[id];
-    Classes.persist();
-    this.aufgabenSenden(cls, true);
-  },
   /* Wie benotungSenden: Weicht der Server von der Liste hier ab, geht sie hin. neu = danach den Stand neu holen */
   async aufgabenSenden(cls, neu = false) {
     const mt = cls?.musiktrainer;
