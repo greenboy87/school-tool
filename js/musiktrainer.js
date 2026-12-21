@@ -3425,9 +3425,11 @@ const Musiktrainer = {
         <div class="mt-karte-logo"><b>music-trainer</b><i>by greenboy</i></div>
         <div class="mt-karte-qr" id="mt-karte-qr-${i}"></div>
         <div class="mt-karte-name">${this.esc(k.name)} · ${this.esc(titel)}</div>
-        <div class="mt-karte-zeile"><span>Adresse</span><b class="adresse">${this.esc(this.KURZ_URL)}</b></div>
-        <div class="mt-karte-zeile"><span>Benutzer</span><b>${this.esc(k.benutzer)}</b></div>
-        <div class="mt-karte-zeile"><span>Passwort</span><b>${this.pw(passwort)}</b></div>
+        <div class="mt-karte-daten">
+          <div class="mt-karte-zeile"><span>Benutzer</span><b>${this.esc(k.benutzer)}</b></div>
+          <div class="mt-karte-zeile"><span>Passwort</span><b>${this.pw(passwort)}</b></div>
+        </div>
+        <div class="mt-karte-adresse">${this.esc(this.KURZ_URL)}</div>
       </div>`).join('')}</div>`;
     kinder.forEach((k, i) => {
       new QRCode(document.getElementById(`mt-karte-qr-${i}`), { text: this.anmeldeLink(k.benutzer, passwort), width: 300, height: 300, correctLevel: QRCode.CorrectLevel.M });

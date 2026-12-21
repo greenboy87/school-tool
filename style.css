@@ -2780,20 +2780,26 @@ button.plan-thema-wort.folge { color: var(--muted); font-style: normal; font-wei
   .mt-gross-daten code { font-family: Menlo, monospace; font-size: 11pt; color: #1e1633; white-space: nowrap; }
   .mt-gross-kurz { margin-top: 4mm; padding-top: 3mm; border-top: 1px solid #e5e0f5; font-size: 9.5pt; color: #615a7d; }
   .mt-gross-kurz strong { display: block; font-size: 19pt; color: #7c3aed; white-space: nowrap; }
-  /* Schülerkärtchen (Entwurf A, Tom 12.2026): Schriftzug oben, QR mittig, darunter Name und Zugang – drei je Zeile */
-  .mt-karten { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4mm; font-family: -apple-system, "Segoe UI", sans-serif;
+  /* Schülerkärtchen (Entwurf A2, Tom 12.2026): lila Rahmen, Kreis oben rechts, Schriftzug, QR mit dünnem Rand,
+     Name, Kasten mit Benutzer und Passwort, Adresse – drei je Zeile, am lila Rand ausschneiden */
+  .mt-karten { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5mm; font-family: -apple-system, "Segoe UI", sans-serif;
     -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .mt-karte { box-sizing: border-box; min-width: 0; border: 1.5px dashed #c9bdf0; border-radius: 3mm; padding: 4mm 4mm 3mm;
-    break-inside: avoid; color: #1d1530; text-align: center; }
+  .mt-karte { position: relative; overflow: hidden; box-sizing: border-box; min-width: 0; border: .6mm solid #a78bfa; border-radius: 4mm;
+    padding: 4mm 4mm 3mm; break-inside: avoid; color: #1d1530; text-align: center; }
+  .mt-karte::before { content: ""; position: absolute; right: -5mm; top: -5mm; width: 15mm; height: 15mm; border-radius: 50%; background: #f3ecff; }
+  .mt-karte-logo { position: relative; }
   .mt-karte-logo b { display: block; font-size: 14pt; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; }
   .mt-karte-logo i { display: block; font-style: normal; font-size: 8.5pt; font-weight: 300; letter-spacing: .04em; color: #8b5cf6; }
   .mt-karte-qr { display: flex; justify-content: center; margin: 3mm 0 2mm; line-height: 0; }
-  .mt-karte-qr img, .mt-karte-qr canvas { width: 32mm !important; height: 32mm !important; }
+  .mt-karte-qr img, .mt-karte-qr canvas { box-sizing: content-box; width: 31mm !important; height: 31mm !important;
+    padding: 1.5mm; border: .25mm solid #e4dbfb; border-radius: 2mm; }
   .mt-karte-name { font-size: 8.5pt; color: #6b6280; margin-bottom: 2mm; }
+  .mt-karte-daten { background: #f8f5ff; border-radius: 2.5mm; padding: .3mm 2.5mm; }
   .mt-karte-zeile { display: flex; justify-content: space-between; align-items: baseline; gap: 2mm; padding: .9mm 0; border-top: 1px solid #ebe6f3; text-align: left; }
+  .mt-karte-zeile:first-child { border-top: 0; }
   .mt-karte-zeile span { color: #6b6280; font-size: 8pt; flex: none; }
   .mt-karte-zeile b { font-family: Menlo, monospace; font-weight: 500; font-size: 9.5pt; text-align: right; overflow-wrap: anywhere; min-width: 0; }
-  .mt-karte-zeile b.adresse { font-family: inherit; font-weight: 600; }
+  .mt-karte-adresse { margin-top: 1.8mm; font-size: 8pt; color: #8b5cf6; }
   /* Liste: eine Seite mit Adresse, QR-Code, Passwort und allen Benutzernamen */
   .mt-liste { color: #000; font-size: 11pt; }
   .mt-liste-kopf { display: flex; gap: 8mm; align-items: flex-start; margin-bottom: 6mm; }
