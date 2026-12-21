@@ -88,3 +88,8 @@ Er hat keine eigene Start-Logik, sondern füllt die Felder von „Ex starten“ 
 Neue Felder in „Ex starten“ deshalb auch im Assistenten ergänzen. Ein offenes Nachschreiben bricht er beim Öffnen ab.
 In der Klassenansicht gibt es dazu den Unterreiter „Exen“ mit drei Kacheln (Schreiben → Assistent mit Klasse, Korrigieren, Bibliothek).
 Keine Ex-Knöpfe im Klassenkopf (Tom fand das unschön, 19.12.2026).
+
+## Ex wiederherstellen (Tom, 21.12.2026)
+„Aus Sicherungsdatei wiederherstellen …“ unter Exen → Korrigieren liest eine `tom-ex-wiederherstellung/1`-Datei (Antworten je Kind,
+z. B. aus der Druckfassung zurückgewonnen). Die Abgaben landen nur lokal in `exSitzungen[code].wiederhergestellt`
+(info/teilnehmer/abgaben wie in der Datenbank), nicht in Firebase. `ExAuswertung.sitzungLesen(code)` liest von dort oder aus Firebase.

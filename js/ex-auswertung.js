@@ -38,6 +38,9 @@ const ExAuswertung = {
     });
     document.addEventListener('ex-anmeldung', e => this.schalten(e.detail.lehrer));
     document.addEventListener('ex-sitzungen', () => this.listeFuellen());
+    const wd = document.getElementById('ex-wiederherstellen-datei');
+    document.getElementById('btn-ex-wiederherstellen').addEventListener('click', () => wd.click());
+    wd.addEventListener('change', () => { const f = wd.files[0]; wd.value = ''; if (f) this.wiederherstellen(f); });
     const sa = document.getElementById('ex-schueleransicht');
     sa.addEventListener('click', e => {
       const b = e.target.closest('[data-aktion]');
@@ -175,7 +178,7 @@ const ExAuswertung = {
       ]);
       const sitzungen = {};
       for (const code of gruppe.codes) {
-        const s = (await get(ref(db, `schoolTool/exsessions/${code}`))).val();
+        const s = await this.sitzungLesen(code);
         if (s) sitzungen[code] = s;
       }
       const cls = ExSitzung.klasseVon(gruppe.klasseId);
@@ -207,6 +210,64 @@ const ExAuswertung = {
     } catch (e) {
       inhalt.innerHTML = `<p class="ex-warnung-box">${Band.esc(e.message)}</p>`;
     }
+  },
+
+  /* Eine Sitzung lesen: aus der Datenbank – oder, bei einer aus dem Ausdruck
+     wiederhergestellten Ex, aus den eigenen (verschlüsselt synchronisierten) Daten */
+  async sitzungLesen(code) {
+    const l = (Classes.data.exSitzungen || {})[code];
+    if (l && l.wiederhergestellt) return l.wiederhergestellt;
+    return (await FB.get(FB.ref(FB.db, `schoolTool/exsessions/${code}`))).val();
+  },
+
+  /* Wiederherstellungsdatei (Format tom-ex-wiederherstellung/1): Antworten je Kind,
+     z. B. aus der Druckfassung zurückgewonnen. Die Ex muss in der Bibliothek liegen.
+     Die Abgaben kommen nicht in die Datenbank, sondern nur in die eigenen Daten. */
+  async wiederherstellen(datei) {
+    let w;
+    try { w = JSON.parse(await datei.text()); } catch (e) { alert('Die Datei ist keine gültige Wiederherstellungsdatei.'); return; }
+    if (!w || w.format !== 'tom-ex-wiederherstellung/1' || !Array.isArray(w.kinder)) { alert('Die Datei ist keine Wiederherstellungsdatei für eine Ex.'); return; }
+    if (!Exen.index[w.exId]) { alert(`Die Ex „${w.titel}“ ist nicht in der Bibliothek. Bitte zuerst die Ex-Datei importieren.`); return; }
+    const kid = typeof ExReiter !== 'undefined' ? ExReiter.klasseId() : '';
+    const passend = Classes.data.classes.filter(c => !c.test && c.name === w.klasse);
+    const cls = passend.find(c => c.id === kid) || (passend.length === 1 ? passend[0] : null);
+    if (!cls) { alert(passend.length ? `Es gibt mehrere Klassen „${w.klasse}“. Bitte oben die richtige wählen und nochmal laden.` : `Die Klasse „${w.klasse}“ gibt es hier nicht.`); return; }
+    const normName = s => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const sidVon = name => { const st = cls.students.find(x => normName(Classes.studentName(x)) === normName(name)); return st && st.id; };
+    const nummern = {}, teilnehmer = {}, abgaben = {}, fehlt = {}, unbekannt = [];
+    for (const k of w.kinder) {
+      const sid = sidVon(k.name);
+      if (!sid) { unbekannt.push(k.name); continue; }
+      const nr = String(k.nr), uid = 'w' + nr;
+      nummern[nr] = sid;
+      teilnehmer[uid] = { nummer: nr, status: 'freigegeben', ...(k.notenschutz ? { notenschutz: true } : {}) };
+      abgaben[uid] = { antworten: JSON.stringify(k.antworten), abgegebenUm: k.abgegebenUm, ...(k.erzwungen ? { erzwungen: true } : {}) };
+    }
+    for (const f of w.fehlt || []) {
+      const sid = sidVon(f.name);
+      if (!sid) { unbekannt.push(f.name); continue; }
+      nummern[String(f.nr)] = sid; fehlt['n' + f.nr] = true;
+    }
+    if (unbekannt.length && !confirm(`Diese Namen stehen nicht in der Klassenliste von ${cls.name}:\n${unbekannt.join('\n')}\n\nOhne sie wiederherstellen?`)) return;
+    const key = this.schluesselVon({ exId: w.exId, klasseId: cls.id, exNummer: w.exNummer });
+    if (this.gruppen().some(g => g.key === key)) { alert(`Die ${w.exNummer}. Ex „${w.titel}“ gibt es in ${cls.name} schon.`); return; }
+    if (!confirm(`„${w.exNummer}. ${w.art}: ${w.titel}“ für ${cls.name} mit ${Object.keys(abgaben).length} Abgaben wiederherstellen?`)) return;
+    const code = 'w' + Date.now().toString(36);
+    Classes.data.exSitzungen = Classes.data.exSitzungen || {};
+    Classes.data.exSitzungen[code] = {
+      exId: w.exId, titel: w.titel, klasseId: cls.id, klasse: cls.name, exNummer: w.exNummer,
+      nummern, erstellt: w.erstellt,
+      wiederhergestellt: {
+        info: { status: 'beendet', exId: w.exId, titel: w.titel, art: w.art || '', fach: w.fach || '', klasse: cls.name,
+          exNummer: w.exNummer, wiedergabe: 'zentral', zuschlagMin: 0, erstellt: w.erstellt, erlaubt: {}, fehlt, wiederhergestellt: true },
+        teilnehmer, abgaben,
+      },
+    };
+    const d = this.daten(key);
+    if (w.schluessel) d.schluessel = w.schluessel;
+    Classes.persist();
+    document.dispatchEvent(new CustomEvent('ex-sitzungen'));
+    this.oeffnen(key);
   },
 
   /* Je Nummer der maßgebliche Eintrag: eine Abgabe schlägt keine Abgabe, eine

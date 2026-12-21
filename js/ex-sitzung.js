@@ -250,7 +250,7 @@ const ExSitzung = {
     if (!codes.length) return;
     const geschrieben = new Set();
     for (const [code] of codes) {
-      const s = (await FB.get(FB.ref(FB.db, `schoolTool/exsessions/${code}`))).val();
+      const s = await ExAuswertung.sitzungLesen(code);
       if (!s) continue;
       for (const [uid, t] of Object.entries(s.teilnehmer || {})) {
         if (t.status === 'freigegeben' && s.abgaben && s.abgaben[uid]) geschrieben.add(t.nummer);
