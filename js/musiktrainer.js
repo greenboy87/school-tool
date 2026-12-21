@@ -345,7 +345,7 @@ const Musiktrainer = {
           <button class="primary" data-mt="namen" data-icon="list" title="Namensliste mit Passwort groß am Beamer">Liste</button>
           <button data-mt="qr" data-icon="expand" title="QR-Anmeldung am Beamer: ein QR-Code je Kind – als Notlösung, wenn das Eintippen nicht klappt">QR-Anmeldung</button>
           <button data-mt="nurqr" data-icon="expand" title="Großer QR-Code zum music-trainer am Beamer – zum Spielen ohne Anmeldung">QR</button>
-          <button data-mt="liste" data-icon="printer" title="Namensliste drucken">Liste</button>
+          <button data-mt="liste" data-icon="printer" title="Namensliste drucken">Drucken</button>
           <button data-mt="drucken" data-icon="printer" title="Kärtchen mit Benutzername und Passwort drucken">Kärtchen</button>
           ${ohne.length ? `<button class="small" data-mt="nachtragen" data-icon="plus">${ohne.length} neue Kinder einrichten</button>` : ''}
           <span class="mt-zugang">${this.zugangHtml(mt)}</span>
